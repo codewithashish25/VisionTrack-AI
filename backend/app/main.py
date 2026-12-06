@@ -2,7 +2,10 @@
 
 from fastapi import FastAPI
 
+from backend.app.api.image_detection import router as image_detection_router
+
 app = FastAPI(title="VisionTrack AI")
+app.include_router(image_detection_router)
 
 
 @app.get("/api/health")
