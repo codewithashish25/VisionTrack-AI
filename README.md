@@ -1,2 +1,0 @@
-﻿# VisionTrack-AI
-

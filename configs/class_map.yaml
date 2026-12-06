@@ -1,0 +1,18 @@
+# Initial target taxonomy from docs/AGENT.md and docs/architecture.md.
+# Dataset mappings stay empty until source annotation metadata is inspected.
+taxonomy_version: "1.0"
+classes:
+  - {id: 0, name: person}
+  - {id: 1, name: car}
+  - {id: 2, name: bus}
+  - {id: 3, name: truck}
+  - {id: 4, name: motorcycle}
+  - {id: 5, name: bicycle}
+
+datasets:
+  coco:
+    mappings: {}
+  bdd100k:
+    mappings: {}
+  visdrone:
+    mappings: {}

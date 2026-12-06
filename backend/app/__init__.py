@@ -1,0 +1,1 @@
+"""VisionTrack AI FastAPI application."""
