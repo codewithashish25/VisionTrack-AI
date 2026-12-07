@@ -1,0 +1,36 @@
+# Pipeline smoke test: proves data -> YOLO -> train -> test-eval works end to end.
+# Tiny and CPU-friendly (a few minutes). Its metrics are meaningless; never report them.
+experiment_id: SMOKE
+name: coco_cpu
+description: "Plumbing check only. Not an experiment result."
+taxonomy: configs/class_map.yaml
+
+data:
+  seed: 42
+  train:
+    dataset: coco
+    annotations: ${DATA_ROOT}/coco/annotations/instances_train2017.json
+    images: ${DATA_ROOT}/coco/train2017
+    split: train
+    max_images: 80
+    download_missing: true
+  val_holdout_fraction: 0.25
+  test:
+    dataset: coco
+    annotations: ${DATA_ROOT}/coco/annotations/instances_val2017.json
+    images: ${DATA_ROOT}/coco/val2017
+    split: val
+    max_images: 20
+    download_missing: true
+
+model: yolo11n.pt
+
+train:
+  epochs: 1
+  imgsz: 320
+  batch: 8
+  seed: 42
+  deterministic: true
+  workers: 0
+  device: cpu
+  plots: false

@@ -1,0 +1,11 @@
+# Dev B dataset + training pipeline (src/datasets, src/training).
+# Verified 2026-12-07: unit tests and an end-to-end CPU smoke run passed with these
+# pins on Python 3.13 + torch 2.15.0 (CPU). Re-check on the Colab runtime and record
+# the versions it reports (run_record.json does this automatically).
+#
+# torch is NOT pinned here: Colab ships a CUDA build. Locally, install a CPU build:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+PyYAML==6.0.4
+Pillow==13.0.0
+ultralytics==8.4.229
+pytest==9.2.0
