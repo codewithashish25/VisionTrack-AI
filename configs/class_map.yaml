@@ -1,5 +1,13 @@
-# Initial target taxonomy from docs/AGENT.md and docs/architecture.md.
-# Dataset mappings stay empty until source annotation metadata is inspected.
+# VisionTrack AI unified taxonomy and per-dataset source-label mappings.
+#
+# Rules (docs/architecture.md §5.4):
+# - Map only semantically equivalent categories.
+# - A source label that is not listed under `mappings` is excluded and counted.
+# - `status: verified` means the source label names were read from the real
+#   annotation file named in `verified_from`. `status: proposed` means the
+#   names come from official documentation only; run
+#   `python -m src.datasets.cli audit` on the downloaded file before training.
+# - Any change to class IDs needs Dev A approval and a migration review.
 taxonomy_version: "1.0"
 classes:
   - {id: 0, name: person}
@@ -11,8 +19,36 @@ classes:
 
 datasets:
   coco:
-    mappings: {}
+    release: "COCO 2017 (instances_train2017.json / instances_val2017.json)"
+    status: verified
+    verified_from: "annotations/instances_val2017.json from the official annotations_trainval2017.zip, inspected 2026-12-07"
+    # source label name -> unified class name (source category id in comment)
+    mappings:
+      person: person          # id 1
+      car: car                # id 3
+      bus: bus                # id 6
+      truck: truck            # id 8
+      motorcycle: motorcycle  # id 4
+      bicycle: bicycle        # id 2
+    # Crowd regions (iscrowd=1) are boxes around groups, not single objects.
+    skip_crowd: true
+    notes: "The other 74 COCO categories are excluded."
+
   bdd100k:
-    mappings: {}
+    release: "BDD100K 100K images, 2020 detection labels (det_20, Scalabel format)"
+    status: proposed
+    verified_from: "Category list from https://doc.bdd100k.com/format.html; not yet checked against a downloaded label file"
+    mappings:
+      pedestrian: person      # see DECISIONS.md DEC-002
+      car: car
+      bus: bus
+      truck: truck
+      motorcycle: motorcycle
+      bicycle: bicycle
+    # rider is deliberately unmapped (architecture §5.4); see DEC-003.
+    # train, traffic light and traffic sign have no unified class.
+    notes: "Excluded: rider, train, traffic light, traffic sign."
+
   visdrone:
+    status: not_started
     mappings: {}
