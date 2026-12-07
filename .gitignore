@@ -25,6 +25,11 @@ artifacts/checkpoints/
 artifacts/predictions/
 artifacts/exports/
 mlruns/
+# Model weights (Ultralytics downloads pretrained *.pt into the working folder)
+*.pt
+*.pth
+*.onnx
+runs/
 *.db
 *.sqlite*
 

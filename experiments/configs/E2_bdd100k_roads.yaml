@@ -1,0 +1,40 @@
+# E2 — road-scene model on BDD100K detection labels (docs/architecture.md §6.2).
+# Before running: download the 100K images and det_20 labels after registering on
+# the official BDD100K site, run `python -m src.datasets.cli audit --dataset bdd100k`
+# on the label file, and set the bdd100k mapping status to `verified`.
+# Paths below follow the official archive layout as documented; adjust if the
+# downloaded files differ.
+experiment_id: E2
+name: bdd100k_roads
+description: "YOLO11n fine-tuned on a BDD100K train subset, 6 unified classes (rider excluded)."
+taxonomy: configs/class_map.yaml
+
+data:
+  seed: 42
+  train:
+    dataset: bdd100k
+    annotations: ${DATA_ROOT}/bdd100k/labels/det_20/det_train.json
+    images: ${DATA_ROOT}/bdd100k/images/100k/train
+    split: train
+    max_images: 8000
+    background_fraction: 0.0
+  val_holdout_fraction: 0.1
+  test:
+    dataset: bdd100k
+    annotations: ${DATA_ROOT}/bdd100k/labels/det_20/det_val.json
+    images: ${DATA_ROOT}/bdd100k/images/100k/val
+    split: val
+    max_images: 1000
+
+model: yolo11n.pt
+
+train:
+  epochs: 50
+  imgsz: 640
+  batch: 16
+  patience: 15
+  seed: 42
+  deterministic: true
+  save_period: 5
+  workers: 2
+  plots: true
