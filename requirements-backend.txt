@@ -1,0 +1,12 @@
+# Backend API and image inference runtime.
+# Python 3.11 is the architecture target; validate these pins in the selected runtime.
+fastapi==0.165.2
+pydantic==2.14.4
+uvicorn==0.55.0
+python-multipart==0.0.34
+Pillow==13.0.0
+# Match Dev B's training pipeline/checkpoint runtime.
+ultralytics==8.4.229
+
+# PyTorch is intentionally not pinned here: use Colab's CUDA build there.
+# For local CPU use, follow the platform-specific command in requirements-training.txt.
