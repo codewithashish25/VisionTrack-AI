@@ -34,7 +34,7 @@ Overall status: Amber — training results, checkpoint handoff, and full video/t
 - How Dev B will share the trained `best.pt` checkpoint and its run record with Dev A (DEC-006 storage location is Google Drive).
 
 ## Current branches / PRs
-- Dev A: `codex/model-registry-endpoint` (PR #7 open, ready for review; branch needs syncing after PR #8 merged to `main`).
+- Dev A: `codex/model-registry-endpoint` (PR #7 open, ready for review; synced with current `main`, including PR #8).
 - Dev A: API contracts in PR #2, image inference in PR #3, backend pins in PR #5, and frontend image workflow in PR #6 are merged.
 - Dev B: dataset and training scaffolding merged in PR #4; threshold/model card handoff merged in PR #8.
 - Dev C: no branch or PR recorded.
