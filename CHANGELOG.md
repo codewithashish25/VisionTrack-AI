@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-08
+
+- Dev B: confidence threshold now chosen on val; test precision/recall/F1 reported at that threshold (DEC-007).
+- Dev B: every training run writes `model_card.json` / `model_card.md` next to the checkpoint for the backend handoff.
+- Dev B: training notebook now clones `main` (the merged feature branch no longer exists).
+
 ## 2026-12-07
 
 - Dev B: added the dataset pipeline (`src/datasets`): COCO and BDD100K adapters, box validation with per-reason counts, reproducible subset selection, deterministic val hold-out, YOLO export with a leakage check, sample visualisation and label audits.

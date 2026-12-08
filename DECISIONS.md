@@ -83,3 +83,14 @@ Decision: raw datasets, prepared manifests and training runs live on Google Driv
 Reason: no local GPU; Colab disk is temporary; datasets and weights must stay out of Git.
 Impact: Dev A receives checkpoints as a Drive path/share link plus sha256 (implementation.md §5.3).
 Follow-up tasks: agree with Dev A how `best.pt` is shared for backend integration.
+
+## DEC-007: Confidence threshold chosen on val; test P/R/F1 reported at that threshold
+
+Date: 2026-12-08
+Status: Accepted
+Owner: Dev B (delegated authority)
+Context: Ultralytics' summary precision/recall use the confidence that maximises F1 on the split being evaluated, which tunes on test when run on test. The backend also needs an approved confidence default.
+Decision: Pick the confidence with the best mean-over-classes F1 on the val split. Report test precision/recall/F1 at that same confidence; mAP stays threshold-free. NMS IoU stays at the Ultralytics default 0.7 (not tuned). Ship both in `model_card.json` next to `best.pt`.
+Reason: keeps the test set out of every choice, and gives Dev A a documented default instead of library defaults.
+Impact: `run_record.json` gains `thresholds` and `val_metrics`; `test_metrics` changes shape (`at_recommended_conf`, `per_class_ap`).
+Follow-up tasks: Dev A reads `recommended_inference.conf` / `.iou` and `input_size` from the model card when serving.

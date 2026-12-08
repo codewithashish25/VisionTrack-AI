@@ -65,4 +65,5 @@ python -m src.training.run_experiment --config experiments/configs/smoke_cpu.yam
 | `report.md` | every dropped image/box is counted with a reason; per-class counts |
 | `manifest.json` | source file sha256, taxonomy version, selection seed, code commit, records sha256 |
 | `export.json` | per-split counts in the YOLO folder and which manifest each came from |
-| `run_record.json` | config, data checksums, versions, hardware, checkpoint sha256, test metrics |
+| `run_record.json` | config, data checksums, versions, hardware, checkpoint sha256, val-chosen threshold, val and test metrics |
+| `model_card.json` / `.md` | the backend handoff: class ids, input size, recommended conf/iou, sha256, test metrics, known limitations |
