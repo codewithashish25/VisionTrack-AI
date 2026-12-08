@@ -6,9 +6,11 @@
       --work-dir  /content/work [--resume] [--skip-train]
 
 Steps: prepare + validate data -> hold out a val split from train -> export
-YOLO -> train -> evaluate the best checkpoint on the held-out test split ->
-write run_record.json (config, data manifests, versions, hardware, metrics,
-checkpoint sha256). `${DATA_ROOT}` in the config expands to --data-root.
+YOLO -> train -> pick the confidence threshold on val -> evaluate best.pt on
+the held-out test split at that threshold -> write run_record.json (config,
+data manifests, versions, hardware, metrics, checkpoint sha256) and
+model_card.json/.md (the handoff for the backend).
+`${DATA_ROOT}` in the config expands to --data-root.
 
 Data manifests and runs go to --runs-dir (persistent, e.g. Google Drive);
 the YOLO image copy goes to --work-dir (fast local disk).
@@ -33,6 +35,8 @@ from src.datasets.conversion.yolo import export_yolo
 from src.datasets.prepare import PrepareOptions, build_records, save_prepared, sha256_file
 from src.datasets.split import split_prepared
 from src.datasets.taxonomy import load_taxonomy
+from src.evaluation.model_card import write_model_card
+from src.evaluation.thresholds import metrics_at_confidence, select_confidence
 
 
 def _expand(value: Any, data_root: str) -> Any:
@@ -75,6 +79,25 @@ def _manifest(prep_dir: Path) -> dict[str, Any]:
             "records_sha256": m.get("records_sha256"), **counts}
 
 
+def _limitations(cfg: dict[str, Any], record: dict[str, Any]) -> list[str]:
+    """Limitations from the config plus ones the data itself shows."""
+    out = list(cfg.get("known_limitations") or [])
+    test = record["data"]["test"]
+    counts = test.get("class_annotations", {})
+    for name in record["class_names"]:
+        n = counts.get(name, 0)
+        if n < 100:
+            out.append(f"Only {n} '{name}' box{'es' if n != 1 else ''} in the test split; "
+                       "its per-class numbers are noisy.")
+    conf = record["thresholds"]["confidence"]
+    if conf < 0.1:
+        out.append(f"Val-selected confidence is very low ({conf}); the model may be under-trained "
+                   "and will return many low-score boxes. Review before serving.")
+    out.append(f"Tested only on {test['source']} {test['source_split']} images; "
+               "accuracy on other camera types (CCTV, drone, night) is unmeasured.")
+    return out
+
+
 def environment_info() -> dict[str, Any]:
     info: dict[str, Any] = {"python": platform.python_version(), "platform": platform.platform()}
     try:
@@ -101,24 +124,18 @@ def environment_info() -> dict[str, Any]:
     return info
 
 
-def _metrics(results, names: list[str]) -> dict[str, Any]:
+def _metrics(results, names: list[str], conf: float) -> dict[str, Any]:
+    """Threshold-free mAP plus precision/recall/F1 at the val-selected confidence."""
     box = results.box
-    p, r = float(box.mp), float(box.mr)
-    per_class = {}
-    for i, cls_idx in enumerate(box.ap_class_index):
-        per_class[names[int(cls_idx)]] = {
-            "precision": round(float(box.p[i]), 4),
-            "recall": round(float(box.r[i]), 4),
-            "ap50": round(float(box.ap50[i]), 4),
-            "ap50_95": round(float(box.ap[i]), 4),
-        }
+    per_class_ap = {
+        names[int(c)]: {"ap50": round(float(box.ap50[i]), 4), "ap50_95": round(float(box.ap[i]), 4)}
+        for i, c in enumerate(box.ap_class_index)
+    }
     return {
-        "precision": round(p, 4),
-        "recall": round(r, 4),
-        "f1": round(2 * p * r / (p + r), 4) if p + r else 0.0,
         "map50": round(float(box.map50), 4),
         "map50_95": round(float(box.map), 4),
-        "per_class": per_class,
+        "per_class_ap": per_class_ap,
+        "at_recommended_conf": metrics_at_confidence(box, conf, names),
     }
 
 
@@ -169,11 +186,17 @@ def run(config_path: Path, data_root: str, runs_dir: Path, work_dir: Path,
     if not best.is_file():
         raise FileNotFoundError(f"no best checkpoint at {best}")
 
-    # 4. evaluate on the held-out test split (never used for training or tuning)
-    test_res = YOLO(str(best)).val(
-        data=str(data_yaml), split="test", project=str(run_dir), name="test", exist_ok=True,
-        imgsz=cfg.get("train", {}).get("imgsz", 640), plots=True,
-    )
+    imgsz = cfg.get("train", {}).get("imgsz", 640)
+    model = YOLO(str(best))
+
+    # 4. choose the confidence threshold on val (never on test)
+    val_res = model.val(data=str(data_yaml), split="val", project=str(run_dir), name="val",
+                        exist_ok=True, imgsz=imgsz, plots=True)
+    thresholds = select_confidence(val_res.box)
+
+    # 5. evaluate on the held-out test split; P/R/F1 read at the val-chosen threshold
+    test_res = model.val(data=str(data_yaml), split="test", project=str(run_dir), name="test",
+                         exist_ok=True, imgsz=imgsz, plots=True)
 
     record = {
         "experiment_id": cfg["experiment_id"],
@@ -191,12 +214,15 @@ def run(config_path: Path, data_root: str, runs_dir: Path, work_dir: Path,
             "best": str(best), "best_sha256": sha256_file(best),
             "last": str(last) if last.is_file() else None,
         },
-        "test_metrics": _metrics(test_res, taxonomy.names),
+        "thresholds": {**thresholds, "selected_on": "val"},
+        "val_metrics": _metrics(val_res, taxonomy.names, thresholds["confidence"]),
+        "test_metrics": _metrics(test_res, taxonomy.names, thresholds["confidence"]),
         "evaluation_split": "test (held out; official source val split, see docs/dataset_notes/split_policy.md)",
     }
     (run_dir / "run_record.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps(record["test_metrics"], indent=2))
-    print(f"run record: {run_dir / 'run_record.json'}")
+    write_model_card(run_dir, record, _limitations(cfg, record))
+    print(json.dumps({"thresholds": record["thresholds"], "test": record["test_metrics"]}, indent=2))
+    print(f"run record: {run_dir / 'run_record.json'}\nmodel card: {run_dir / 'model_card.md'}")
     return record
 
 

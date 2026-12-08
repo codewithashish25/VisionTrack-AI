@@ -1,6 +1,6 @@
 # VisionTrack AI — Project Status
 
-Last updated: 2026-12-07
+Last updated: 2026-12-08
 Current week: Not assessed
 Overall status: Not assessed
 
@@ -13,6 +13,7 @@ Overall status: Not assessed
 ## In progress
 - [ ] Select and pin compatible package versions.
 - [ ] Set up the local backend and frontend environments.
+- [x] Dev B: val-based threshold selection and model card for the backend handoff (DEC-007).
 - [ ] Dev B: Colab GPU smoke test (`notebooks/00_colab_gpu_smoke_test.ipynb`).
 - [ ] Dev B: E1 COCO baseline training in Colab (`experiments/configs/E1_coco_baseline.yaml`).
 - [ ] Dev B: BDD100K registration + download, then label audit (needed for E2).

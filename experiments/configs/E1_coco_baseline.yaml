@@ -25,6 +25,11 @@ data:
     max_images: 1000
     download_missing: true
 
+# Written into model_card.md for the backend handoff (data-derived limits are added automatically).
+known_limitations:
+  - "Trained on a COCO subset (general photos), not on CCTV or traffic-camera footage."
+  - "COCO labels partial people (e.g. a hand) as person; expect some person detections on body parts."
+
 model: yolo11n.pt              # COCO-pretrained start; confirm the size after the GPU smoke test
 
 train:                         # passed straight to ultralytics YOLO.train()

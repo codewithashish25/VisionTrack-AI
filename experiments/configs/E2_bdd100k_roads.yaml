@@ -26,6 +26,11 @@ data:
     split: val
     max_images: 1000
 
+# Written into model_card.md for the backend handoff (data-derived limits are added automatically).
+known_limitations:
+  - "BDD100K riders are unlabelled (DEC-003); riders on bikes/motorcycles may be missed as person."
+  - "Dashcam viewpoint; overhead CCTV and drone views are unmeasured."
+
 model: yolo11n.pt
 
 train:
