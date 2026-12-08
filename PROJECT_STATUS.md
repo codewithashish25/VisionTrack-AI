@@ -10,6 +10,7 @@ Overall status: Amber — training results, checkpoint handoff, and full video/t
 - [x] Dev A: backend runtime dependency pins merged (PR #5).
 - [x] Dev A: image detection frontend connected to `POST /api/detect/image`; PR #6 merged (frontend production build passed).
 - [x] Dev A: added `GET /api/models` to report configured checkpoint file availability without exposing its path (PR #7 open, ready for review).
+- [x] Dev A: model registry route logic and OpenAPI registration checked at runtime under Python 3.12; unset, present, and missing checkpoint cases pass, with no local path returned.
 - [x] Dev B: COCO class mapping verified from `instances_val2017.json` (DEC-001).
 - [x] Dev B: dataset pipeline (COCO + BDD100K adapters, validation reports, YOLO export, leakage check); 15 unit tests passing (PR #4).
 - [x] Dev B: experiment runner, E1/E2 configs, and Colab notebooks added (PR #4).
@@ -18,7 +19,7 @@ Overall status: Amber — training results, checkpoint handoff, and full video/t
 - [x] Dev B: fixed the Colab training notebook to clone `main` after its feature branch was deleted (PR #8).
 
 ## In progress
-- [ ] Dev A: validate `GET /api/models` with the backend dependencies. Python 3.12 is present, but FastAPI is missing and the project targets Python 3.11. The changed files parse under Python 3.12; API runtime validation is pending.
+- [ ] Dev A: repeat runtime validation under the project target Python 3.11; only Python 3.12 is installed locally.
 - [ ] Set up and verify the local backend environment with Python 3.11 and the pinned backend dependencies.
 - [ ] Dev B: Colab GPU smoke test (`notebooks/00_colab_gpu_smoke_test.ipynb`).
 - [ ] Dev B: E1 COCO baseline training in Colab (`experiments/configs/E1_coco_baseline.yaml`).
@@ -26,7 +27,7 @@ Overall status: Amber — training results, checkpoint handoff, and full video/t
 - [ ] Dev C: video inference, tracking, analytics, frontend integration, and demo (no branch or PR recorded; current status needs confirmation).
 
 ## Blocked
-- Dev A: full endpoint runtime validation awaits a Python 3.11 backend environment and installed dependencies.
+- Dev A: Python 3.11 compatibility validation awaits a Python 3.11 backend environment.
 
 ## Decisions required
 - Confirm BDD100K release/access details and verify its mappings after download.
