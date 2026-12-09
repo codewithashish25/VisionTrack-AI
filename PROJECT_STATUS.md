@@ -9,7 +9,7 @@ Overall status: Amber — training results, checkpoint handoff, and full video/t
 - [x] Dev A: API contracts and image inference backend merged (PRs #2 and #3).
 - [x] Dev A: backend runtime dependency pins merged (PR #5).
 - [x] Dev A: image detection frontend connected to `POST /api/detect/image`; PR #6 merged (frontend production build passed).
-- [x] Dev A: added `GET /api/models` to report configured checkpoint file availability without exposing its path (PR #7 open, ready for review).
+- [x] Dev A: added `GET /api/models` to report configured checkpoint file availability without exposing its path (PR #7 merged).
 - [x] Dev A: model registry route logic and OpenAPI registration checked under Python 3.11.9 with the pinned FastAPI, Pydantic, Uvicorn, python-multipart, and Pillow versions; unset, present, and missing checkpoint cases pass, with no local path returned.
 - [x] Dev A: image inference reads the approved confidence, NMS IoU, and input size from a neighboring model card (DEC-007); missing cards retain library defaults, invalid settings fail closed.
 - [x] Dev A: added the SQLite-backed `GET /api/jobs/{job_id}` status endpoint and documented its producer/worker interface for Dev C.
@@ -32,7 +32,7 @@ Overall status: Amber — training results, checkpoint handoff, and full video/t
 - How Dev B will share the trained `best.pt` checkpoint and its run record with Dev A (DEC-006 storage location is Google Drive).
 
 ## Current branches / PRs
-- Dev A: `codex/model-registry-endpoint` (PR #7 open, ready for review; synced with current `main`, including PR #8).
+- Dev A: PR #7 (model registry, model-card defaults, and SQLite job status API) merged into `main`; status sync branch: `codex/project-status-pr7-merged`.
 - Dev A: API contracts in PR #2, image inference in PR #3, backend pins in PR #5, and frontend image workflow in PR #6 are merged.
 - Dev B: dataset and training scaffolding merged in PR #4; threshold/model card handoff merged in PR #8.
 - Dev C: no branch or PR recorded.
