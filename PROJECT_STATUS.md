@@ -11,6 +11,7 @@ Overall status: Amber — training results, checkpoint handoff, and full video/t
 - [x] Dev A: image detection frontend connected to `POST /api/detect/image`; PR #6 merged (frontend production build passed).
 - [x] Dev A: added `GET /api/models` to report configured checkpoint file availability without exposing its path (PR #7 open, ready for review).
 - [x] Dev A: model registry route logic and OpenAPI registration checked under Python 3.11.9 with the pinned FastAPI, Pydantic, Uvicorn, python-multipart, and Pillow versions; unset, present, and missing checkpoint cases pass, with no local path returned.
+- [x] Dev A: image inference reads the approved confidence, NMS IoU, and input size from a neighboring model card (DEC-007); missing cards retain library defaults, invalid settings fail closed.
 - [x] Dev B: COCO class mapping verified from `instances_val2017.json` (DEC-001).
 - [x] Dev B: dataset pipeline (COCO + BDD100K adapters, validation reports, YOLO export, leakage check); 15 unit tests passing (PR #4).
 - [x] Dev B: experiment runner, E1/E2 configs, and Colab notebooks added (PR #4).

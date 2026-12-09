@@ -1,5 +1,6 @@
 """Lazy YOLO model loading and conversion to the canonical response schema."""
 
+import json
 import os
 from functools import lru_cache
 from pathlib import Path
@@ -12,6 +13,37 @@ from backend.app.schemas import Detection, FrameDetections
 
 class ModelUnavailable(RuntimeError):
     """Raised when no usable model checkpoint is configured."""
+
+
+@lru_cache(maxsize=1)
+def _inference_options(checkpoint_path: str) -> dict[str, float | int]:
+    """Load approved inference settings from the checkpoint's model card."""
+    card_path = Path(checkpoint_path).with_name("model_card.json")
+    if not card_path.is_file():
+        return {}
+
+    try:
+        card = json.loads(card_path.read_text(encoding="utf-8"))
+        inference = card["recommended_inference"]
+        confidence = inference["conf"]
+        iou = inference["iou"]
+        image_size = card["input_size"]
+    except (OSError, json.JSONDecodeError, KeyError, TypeError) as exc:
+        raise ModelUnavailable("Configured model card is invalid") from exc
+
+    if (
+        isinstance(confidence, bool)
+        or not isinstance(confidence, (int, float))
+        or not 0 <= confidence <= 1
+        or isinstance(iou, bool)
+        or not isinstance(iou, (int, float))
+        or not 0 <= iou <= 1
+        or type(image_size) is not int
+        or image_size <= 0
+    ):
+        raise ModelUnavailable("Configured model card has invalid inference settings")
+
+    return {"conf": float(confidence), "iou": float(iou), "imgsz": image_size}
 
 
 @lru_cache(maxsize=1)
@@ -41,8 +73,10 @@ def _class_name(names: Any, class_id: int) -> str:
 
 def predict_image(image: Image.Image) -> FrameDetections:
     """Run the configured YOLO checkpoint and normalize its first result."""
+    model_path = os.getenv("VISIONTRACK_MODEL_PATH")
+    options = _inference_options(str(Path(model_path).expanduser())) if model_path else {}
     model = _load_model()
-    results = model.predict(source=image, verbose=False)
+    results = model.predict(source=image, verbose=False, **options)
     if not results:
         return FrameDetections(
             frame_index=0,
