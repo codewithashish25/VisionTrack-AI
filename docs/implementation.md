@@ -383,6 +383,14 @@ Response schemas must be written in the backend and shared with the
 frontend. Dev C must not infer response fields from screenshots or
 assumptions.
 
+`GET /api/jobs/{job_id}` returns the public `JobStatus` schema: `job_id`,
+`job_type` (`video`), `status` (`queued`, `processing`, `completed`, or
+`failed`), `created_at`, optional `completed_at`, and optional safe
+`error`. Unknown IDs return 404. The SQLite-backed job service exposes
+`create_job` and `update_job` for the video-job producer/worker. Local
+input and output paths stay internal and are never included in the status
+response.
+
 ### 5.3 Model handoff package
 
 Dev B must provide Dev A with: - Checkpoint file in approved storage. -
