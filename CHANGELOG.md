@@ -8,6 +8,7 @@
 
 ## 2026-12-07
 
+- Dev A: added `GET /api/models` to report the configured checkpoint filename and whether its file exists, without exposing the local path.
 - Dev B: added the dataset pipeline (`src/datasets`): COCO and BDD100K adapters, box validation with per-reason counts, reproducible subset selection, deterministic val hold-out, YOLO export with a leakage check, sample visualisation and label audits.
 - Dev B: added the experiment runner (`src/training/run_experiment.py`), E1/E2/smoke configs, Colab notebooks, pinned `requirements-training.txt`, and `pytest.ini`.
 - Dev B: verified and filled the COCO mapping in `configs/class_map.yaml`; added the BDD100K mapping as proposed. Recorded DEC-001 to DEC-006.
