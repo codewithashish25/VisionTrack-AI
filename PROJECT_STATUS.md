@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-10
 Current week: Not assessed
-Overall status: Amber — training results, checkpoint handoff, and full video/tracking integration remain outstanding.
+Overall status: Amber — E1 baseline trained and evaluated; checkpoint handoff to the backend, BDD100K (E2), and video/tracking integration remain outstanding.
 
 ## Completed
 - [x] Initial project scaffold created and merged (PR #1).
@@ -20,10 +20,11 @@ Overall status: Amber — training results, checkpoint handoff, and full video/t
 - [x] Dev B: end-to-end CPU smoke run (real COCO subset → train 1 epoch → test eval → run record). Plumbing only; no results.
 - [x] Dev B: validation-based confidence threshold selection and per-run model card handoff added (DEC-007; PR #8 merged).
 - [x] Dev B: fixed the Colab training notebook to clone `main` after its feature branch was deleted (PR #8).
+- [x] Dev B: Colab GPU smoke test on a T4 (14.6 GB; YOLO11n batch 16 peaks at 0.65 GB). Recorded in `docs/dataset_notes/colab_environment.md`; model size kept for E1 (DEC-008).
+- [x] Dev B: E1 COCO baseline trained and evaluated: YOLO11n, 50 epochs; test (COCO val2017, 1,000 images) mAP@0.5 0.536, mAP@0.5:0.95 0.348; P 0.681 / R 0.453 at conf 0.342 chosen on val. Report: `docs/experiment_reports/E1_coco_baseline.md`.
 
 ## In progress
-- [ ] Dev B: Colab GPU smoke test (`notebooks/00_colab_gpu_smoke_test.ipynb`).
-- [ ] Dev B: E1 COCO baseline training in Colab (`experiments/configs/E1_coco_baseline.yaml`).
+- [ ] Dev B → Dev A: hand over the E1 `best.pt` (Google Drive) with `model_card.json` and its sha256 for backend integration.
 - [ ] Dev B: BDD100K registration + download, then label audit (needed for E2).
 - [ ] Dev C: video inference, tracking, analytics, frontend integration, and demo (no branch or PR recorded; current status needs confirmation).
 
@@ -35,13 +36,13 @@ Overall status: Amber — training results, checkpoint handoff, and full video/t
 ## Current branches / PRs
 - Dev A: PR #7 (model registry, model-card defaults, and SQLite job status API) merged into `main`; setup documentation branch: `codex/project-status-pr7-merged`.
 - Dev A: API contracts in PR #2, image inference in PR #3, backend pins in PR #5, and frontend image workflow in PR #6 are merged.
-- Dev B: dataset and training scaffolding merged in PR #4; threshold/model card handoff merged in PR #8.
+- Dev B: dataset and training scaffolding merged in PR #4; threshold/model card handoff merged in PR #8; E1 results on `feature/dev-b-e1-results`.
 - Dev C: no branch or PR recorded.
 
 ## Latest working artefacts
-- Dataset manifest: pipeline ready; first real manifests are produced by the E1 Colab run.
-- Model checkpoint: Not available.
-- Experiment report: Not available.
+- Dataset manifest: E1 manifests and validation reports on Google Drive (`MyDrive/VisionTrack-AI/runs/E1_coco_baseline/data/`); split sizes and class counts in `experiments/reports/E1_coco_baseline/run_record.json`.
+- Model checkpoint: E1 `best.pt` on Google Drive (sha256 `06cee94d…ce028f`); approved inference defaults in `experiments/reports/E1_coco_baseline/model_card.json`.
+- Experiment report: [E1 COCO baseline](docs/experiment_reports/E1_coco_baseline.md).
 - Demo: Not available.
 
 ## Next milestone
