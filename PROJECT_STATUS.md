@@ -1,11 +1,12 @@
 # VisionTrack AI — Project Status
 
-Last updated: 2026-12-09
+Last updated: 2026-12-10
 Current week: Not assessed
 Overall status: Amber — training results, checkpoint handoff, and full video/tracking integration remain outstanding.
 
 ## Completed
 - [x] Initial project scaffold created and merged (PR #1).
+- [x] Dev A: restored the root README with verified Windows backend and frontend setup steps.
 - [x] Dev A: API contracts and image inference backend merged (PRs #2 and #3).
 - [x] Dev A: backend runtime dependency pins merged (PR #5).
 - [x] Dev A: image detection frontend connected to `POST /api/detect/image`; PR #6 merged (frontend production build passed).
@@ -32,7 +33,7 @@ Overall status: Amber — training results, checkpoint handoff, and full video/t
 - How Dev B will share the trained `best.pt` checkpoint and its run record with Dev A (DEC-006 storage location is Google Drive).
 
 ## Current branches / PRs
-- Dev A: PR #7 (model registry, model-card defaults, and SQLite job status API) merged into `main`; status sync branch: `codex/project-status-pr7-merged`.
+- Dev A: PR #7 (model registry, model-card defaults, and SQLite job status API) merged into `main`; setup documentation branch: `codex/project-status-pr7-merged`.
 - Dev A: API contracts in PR #2, image inference in PR #3, backend pins in PR #5, and frontend image workflow in PR #6 are merged.
 - Dev B: dataset and training scaffolding merged in PR #4; threshold/model card handoff merged in PR #8.
 - Dev C: no branch or PR recorded.
