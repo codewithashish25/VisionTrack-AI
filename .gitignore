@@ -2,6 +2,7 @@
 __pycache__/
 *.py[cod]
 .venv/
+.venv311/
 venv/
 env/
 .pytest_cache/
@@ -22,6 +23,7 @@ dist/
 data/raw/
 data/processed/
 artifacts/checkpoints/
+artifacts/ultralytics/
 artifacts/predictions/
 artifacts/exports/
 mlruns/

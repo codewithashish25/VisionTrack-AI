@@ -59,6 +59,29 @@ def create_job(job_id: str) -> JobStatus:
     return JobStatus(job_id=job_id, job_type="video", status="queued", created_at=now)
 
 
+def claim_next_job() -> JobStatus | None:
+    """Atomically claim the oldest queued job for a single worker."""
+    with closing(_connect()) as connection:
+        with connection:
+            connection.execute("BEGIN IMMEDIATE")
+            row = connection.execute(
+                "SELECT job_id FROM processing_jobs WHERE status = 'queued' "
+                "ORDER BY created_at, job_id LIMIT 1"
+            ).fetchone()
+            if row is None:
+                return None
+            job_id = row["job_id"]
+            connection.execute(
+                "UPDATE processing_jobs SET status = 'processing' "
+                "WHERE job_id = ? AND status = 'queued'",
+                (job_id,),
+            )
+            row = connection.execute(
+                "SELECT * FROM processing_jobs WHERE job_id = ?", (job_id,)
+            ).fetchone()
+    return JobStatus(**dict(row))
+
+
 def update_job(
     job_id: str,
     status: JobState,

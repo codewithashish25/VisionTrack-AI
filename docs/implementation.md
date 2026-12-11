@@ -391,6 +391,18 @@ assumptions.
 input and output paths stay internal and are never included in the status
 response.
 
+`POST /api/jobs/video` accepts a multipart `file` upload with an AVI, MKV,
+MOV, MP4, MPEG, MPG, or WebM filename, up to 500 MiB. A successful upload
+returns HTTP 202 and the queued `JobStatus`. The input is atomically placed
+at `artifacts/incoming/{job_id}/input.{extension}`; set
+`VISIONTRACK_VIDEO_DIR` to change the storage root. The worker claims jobs
+with the atomic `claim_next_job()` service helper and resolves the input
+using `video_input_path(job_id)`. The original client filename and local
+paths are not returned by the API. Upload submission validates the filename
+extension and byte limit; the worker must decode each video and fail the job
+with a safe error if its contents are invalid. Separate API and worker
+processes must share the same job database and video storage mount.
+
 ### 5.3 Model handoff package
 
 Dev B must provide Dev A with: - Checkpoint file in approved storage. -
