@@ -1,4 +1,4 @@
-import type { FrameDetections } from "./types";
+import type { ExperimentRegistry, FrameDetections, JobStatus, VideoJobResult } from "./types";
 
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) {
@@ -9,13 +9,10 @@ export class ApiError extends Error {
 
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 
-export async function detectImage(file: File): Promise<FrameDetections> {
-  const body = new FormData();
-  body.append("file", file);
-
+async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${apiBaseUrl}/api/detect/image`, { method: "POST", body });
+    response = await fetch(`${apiBaseUrl}${path}`, init);
   } catch {
     throw new ApiError("Could not reach the VisionTrack API. Check that the backend is running.", 0);
   }
@@ -27,5 +24,34 @@ export async function detectImage(file: File): Promise<FrameDetections> {
       : `Request failed with status ${response.status}`;
     throw new ApiError(detail, response.status);
   }
-  return payload as FrameDetections;
+  return payload as T;
+}
+
+export async function detectImage(file: File): Promise<FrameDetections> {
+  const body = new FormData();
+  body.append("file", file);
+  return requestJson<FrameDetections>("/api/detect/image", { method: "POST", body });
+}
+
+export async function submitVideo(file: File, lineY: number): Promise<JobStatus> {
+  const body = new FormData();
+  body.append("file", file);
+  body.append("line_y", String(lineY));
+  return requestJson<JobStatus>("/api/jobs/video", { method: "POST", body });
+}
+
+export function getJobStatus(jobId: string): Promise<JobStatus> {
+  return requestJson<JobStatus>(`/api/jobs/${encodeURIComponent(jobId)}`);
+}
+
+export function getJobResult(jobId: string): Promise<VideoJobResult> {
+  return requestJson<VideoJobResult>(`/api/jobs/${encodeURIComponent(jobId)}/result`);
+}
+
+export function getVideoUrl(path: string): string {
+  return `${apiBaseUrl}${path}`;
+}
+
+export function getExperiments(): Promise<ExperimentRegistry> {
+  return requestJson<ExperimentRegistry>("/api/experiments");
 }

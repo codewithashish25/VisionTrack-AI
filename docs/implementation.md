@@ -393,7 +393,10 @@ response.
 
 `POST /api/jobs/video` accepts a multipart `file` upload with an AVI, MKV,
 MOV, MP4, MPEG, MPG, or WebM filename, up to 500 MiB. A successful upload
-returns HTTP 202 and the queued `JobStatus`. The input is atomically placed
+returns HTTP 202 and the queued `JobStatus`. An optional `line_y` form field
+selects the horizontal counting line as a normalized frame-height fraction
+from 0.1 through 0.9 (default 0.5). The setting is stored with the queued
+job and returned in its status. The input is atomically placed
 at `artifacts/incoming/{job_id}/input.{extension}`; set
 `VISIONTRACK_VIDEO_DIR` to change the storage root. The worker claims jobs
 with the atomic `claim_next_job()` service helper and resolves the input
@@ -402,6 +405,24 @@ paths are not returned by the API. Upload submission validates the filename
 extension and byte limit; the worker must decode each video and fail the job
 with a safe error if its contents are invalid. Separate API and worker
 processes must share the same job database and video storage mount.
+
+For completed jobs, Dev C writes a non-empty annotated MP4 to
+`artifacts/exports/{job_id}/annotated.mp4` (override the root with
+`VISIONTRACK_OUTPUT_DIR`). The worker accepts videos up to five minutes and
+does not preserve source audio. It then calls
+`complete_video_job(job_id, VideoJobMetrics(...))`. That helper atomically
+writes `result.json` with non-negative integer fields
+`frames_processed` (decoded frames processed), `detections_count`
+(detections across all frames), and `unique_tracks` (distinct non-null track
+IDs), `line_crossings_up`, `line_crossings_down`, and `class_counts` (all
+detections grouped by model class). A crossing is counted
+when a tracked box center moves across the selected horizontal line. The
+annotated MP4 draws that line. Then the job is marked completed. Dev A's
+`GET /api/jobs/{job_id}/result` returns the metrics plus a relative
+`video_url`; the URL streams the MP4 from
+`GET /api/jobs/{job_id}/result/video`. The metadata endpoint returns 409
+until completion and 503 when completed-job result files are missing or
+invalid.
 
 ### 5.3 Model handoff package
 

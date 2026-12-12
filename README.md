@@ -1,6 +1,6 @@
 # VisionTrack AI
 
-VisionTrack AI is a multi-dataset object-detection and tracking project. The current application provides a FastAPI backend and a React + TypeScript image-detection interface. Video tracking, trained-model results, and the end-to-end demo are still in progress; see [project status](PROJECT_STATUS.md).
+VisionTrack AI is a multi-dataset object-detection and tracking project. The application provides a FastAPI backend and a React + TypeScript interface for image detection and video tracking. Video tracking requires the backend worker and a configured model; see [backend setup and API notes](backend/README.md).
 
 ## Requirements
 
@@ -48,7 +48,16 @@ npm ci
 npm run dev
 ```
 
-Open the Vite URL printed in the terminal (normally `http://localhost:5173`). Vite proxies `/api` requests to the local backend at `http://127.0.0.1:8000`. The image workflow uploads a file to `POST /api/detect/image`; a valid checkpoint is required for detections.
+Open the Vite URL printed in the terminal (normally `http://localhost:5173`). Vite proxies `/api` requests to the local backend at `http://127.0.0.1:8000`. The Image Lab sends images to `POST /api/detect/image`, and the Evaluation tab displays metrics from the configured model card. The Video Lab queues clips at `POST /api/jobs/video`, so start a video worker in a third terminal with the same model checkpoint configured:
+
+```powershell
+# From the repository root
+.\.venv311\Scripts\Activate.ps1
+$env:VISIONTRACK_MODEL_PATH = "C:\path\to\best.pt"
+python -m backend.app.workers.video_worker
+```
+
+Keep the API, worker, and Vite processes running while using video tracking. The worker reads queued uploads from the API's shared local storage and exposes the annotated video and metrics when processing finishes.
 
 ## Project documentation
 
