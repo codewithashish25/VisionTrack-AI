@@ -1,0 +1,314 @@
+{
+  "experiment_id": "E1",
+  "name": "coco_baseline",
+  "description": "YOLO11n fine-tuned on a filtered COCO train2017 subset, 6 unified classes.",
+  "created_at": "2026-12-10T12:21:53+00:00",
+  "config": {
+    "experiment_id": "E1",
+    "name": "coco_baseline",
+    "description": "YOLO11n fine-tuned on a filtered COCO train2017 subset, 6 unified classes.",
+    "taxonomy": "configs/class_map.yaml",
+    "data": {
+      "seed": 42,
+      "train": {
+        "dataset": "coco",
+        "annotations": "${DATA_ROOT}/coco/annotations/instances_train2017.json",
+        "images": "${DATA_ROOT}/coco/train2017",
+        "split": "train",
+        "max_images": 8000,
+        "background_fraction": 0.05,
+        "download_missing": true
+      },
+      "val_holdout_fraction": 0.1,
+      "test": {
+        "dataset": "coco",
+        "annotations": "${DATA_ROOT}/coco/annotations/instances_val2017.json",
+        "images": "${DATA_ROOT}/coco/val2017",
+        "split": "val",
+        "max_images": 1000,
+        "download_missing": true
+      }
+    },
+    "known_limitations": [
+      "Trained on a COCO subset (general photos), not on CCTV or traffic-camera footage.",
+      "COCO labels partial people (e.g. a hand) as person; expect some person detections on body parts."
+    ],
+    "model": "yolo11n.pt",
+    "train": {
+      "epochs": 50,
+      "imgsz": 640,
+      "batch": 16,
+      "patience": 15,
+      "seed": 42,
+      "deterministic": true,
+      "save_period": 5,
+      "workers": 2,
+      "plots": true
+    }
+  },
+  "taxonomy_version": "1.0",
+  "class_names": [
+    "person",
+    "car",
+    "bus",
+    "truck",
+    "motorcycle",
+    "bicycle"
+  ],
+  "data": {
+    "train_pool": {
+      "source": "coco",
+      "source_split": "train",
+      "records_sha256": "f5885e149e9013827628ed49c8dfc140c7f62252a28af3da53f5af29eea1fe22",
+      "images": 8400,
+      "annotations": 37861,
+      "class_annotations": {
+        "bicycle": 801,
+        "bus": 683,
+        "car": 4985,
+        "motorcycle": 922,
+        "person": 29356,
+        "truck": 1114
+      },
+      "class_images": {
+        "bicycle": 375,
+        "bus": 435,
+        "car": 1374,
+        "motorcycle": 374,
+        "person": 7335,
+        "truck": 709
+      }
+    },
+    "train": {
+      "source": "coco",
+      "source_split": "train",
+      "records_sha256": "e4a24090395e3a87d27961ea6401403c8ed8f4ca24e65d5f1a73e0c3a074de0b",
+      "images": 7560,
+      "annotations": 34018,
+      "class_annotations": {
+        "bicycle": 744,
+        "bus": 622,
+        "car": 4505,
+        "motorcycle": 841,
+        "person": 26309,
+        "truck": 997
+      },
+      "class_images": {
+        "bicycle": 346,
+        "bus": 395,
+        "car": 1244,
+        "motorcycle": 338,
+        "person": 6605,
+        "truck": 632
+      }
+    },
+    "val": {
+      "source": "coco",
+      "source_split": "train",
+      "records_sha256": "df75111ee54e990df2f41c6e40dbc389a52ff2fb53e9a82ccf109fd4494af596",
+      "images": 840,
+      "annotations": 3843,
+      "class_annotations": {
+        "bicycle": 57,
+        "bus": 61,
+        "car": 480,
+        "motorcycle": 81,
+        "person": 3047,
+        "truck": 117
+      },
+      "class_images": {
+        "bicycle": 29,
+        "bus": 40,
+        "car": 130,
+        "motorcycle": 36,
+        "person": 730,
+        "truck": 77
+      }
+    },
+    "test": {
+      "source": "coco",
+      "source_split": "val",
+      "records_sha256": "62abb635306be16be959ae74e740e010b678cf49a00d14df7e581b358b21d50c",
+      "images": 1000,
+      "annotations": 4622,
+      "class_annotations": {
+        "bicycle": 107,
+        "bus": 87,
+        "car": 592,
+        "motorcycle": 164,
+        "person": 3535,
+        "truck": 137
+      },
+      "class_images": {
+        "bicycle": 51,
+        "bus": 66,
+        "car": 163,
+        "motorcycle": 60,
+        "person": 916,
+        "truck": 82
+      }
+    }
+  },
+  "model": "yolo11n.pt",
+  "environment": {
+    "python": "3.13.18",
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "torch": "2.14.1+cu130",
+    "cuda_available": true,
+    "cuda": "13.0",
+    "gpu": "Tesla T4",
+    "gpu_vram_gb": 14.6,
+    "ultralytics": "8.4.229",
+    "opencv": "4.14.0"
+  },
+  "train_seconds_this_session": 4495.9,
+  "checkpoints": {
+    "best": "/content/drive/MyDrive/VisionTrack-AI/runs/E1_coco_baseline/train/weights/best.pt",
+    "best_sha256": "06cee94d685161658884d51e10eec3da13717f3378e1226179f5450f10ce028f",
+    "last": "/content/drive/MyDrive/VisionTrack-AI/runs/E1_coco_baseline/train/weights/last.pt"
+  },
+  "thresholds": {
+    "confidence": 0.342,
+    "mean_f1": 0.6109,
+    "selected_on": "val"
+  },
+  "val_metrics": {
+    "map50": 0.6033,
+    "map50_95": 0.4148,
+    "per_class_ap": {
+      "person": {
+        "ap50": 0.7111,
+        "ap50_95": 0.4701
+      },
+      "car": {
+        "ap50": 0.5368,
+        "ap50_95": 0.3294
+      },
+      "bus": {
+        "ap50": 0.7644,
+        "ap50_95": 0.5882
+      },
+      "truck": {
+        "ap50": 0.5253,
+        "ap50_95": 0.3736
+      },
+      "motorcycle": {
+        "ap50": 0.5903,
+        "ap50_95": 0.3815
+      },
+      "bicycle": {
+        "ap50": 0.4916,
+        "ap50_95": 0.3458
+      }
+    },
+    "at_recommended_conf": {
+      "confidence": 0.342,
+      "precision": 0.7312,
+      "recall": 0.5275,
+      "f1": 0.6109,
+      "per_class": {
+        "person": {
+          "precision": 0.7758,
+          "recall": 0.6257,
+          "f1": 0.6927
+        },
+        "car": {
+          "precision": 0.7324,
+          "recall": 0.4396,
+          "f1": 0.5494
+        },
+        "bus": {
+          "precision": 0.8436,
+          "recall": 0.7049,
+          "f1": 0.7681
+        },
+        "truck": {
+          "precision": 0.6701,
+          "recall": 0.4514,
+          "f1": 0.5394
+        },
+        "motorcycle": {
+          "precision": 0.7249,
+          "recall": 0.5062,
+          "f1": 0.5961
+        },
+        "bicycle": {
+          "precision": 0.6404,
+          "recall": 0.4373,
+          "f1": 0.5197
+        }
+      },
+      "classes_absent_from_split": []
+    }
+  },
+  "test_metrics": {
+    "map50": 0.5364,
+    "map50_95": 0.3479,
+    "per_class_ap": {
+      "person": {
+        "ap50": 0.7187,
+        "ap50_95": 0.4712
+      },
+      "car": {
+        "ap50": 0.5,
+        "ap50_95": 0.2973
+      },
+      "bus": {
+        "ap50": 0.6475,
+        "ap50_95": 0.5612
+      },
+      "truck": {
+        "ap50": 0.3726,
+        "ap50_95": 0.2568
+      },
+      "motorcycle": {
+        "ap50": 0.5876,
+        "ap50_95": 0.2943
+      },
+      "bicycle": {
+        "ap50": 0.3917,
+        "ap50_95": 0.2065
+      }
+    },
+    "at_recommended_conf": {
+      "confidence": 0.342,
+      "precision": 0.6814,
+      "recall": 0.4528,
+      "f1": 0.5366,
+      "per_class": {
+        "person": {
+          "precision": 0.7868,
+          "recall": 0.6107,
+          "f1": 0.6876
+        },
+        "car": {
+          "precision": 0.6813,
+          "recall": 0.3986,
+          "f1": 0.503
+        },
+        "bus": {
+          "precision": 0.6753,
+          "recall": 0.6207,
+          "f1": 0.6469
+        },
+        "truck": {
+          "precision": 0.5987,
+          "recall": 0.2993,
+          "f1": 0.3991
+        },
+        "motorcycle": {
+          "precision": 0.66,
+          "recall": 0.4695,
+          "f1": 0.5487
+        },
+        "bicycle": {
+          "precision": 0.6862,
+          "recall": 0.3178,
+          "f1": 0.4344
+        }
+      },
+      "classes_absent_from_split": []
+    }
+  },
+  "evaluation_split": "test (held out; official source val split, see docs/dataset_notes/split_policy.md)"
+}

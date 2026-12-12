@@ -94,3 +94,15 @@ Decision: Pick the confidence with the best mean-over-classes F1 on the val spli
 Reason: keeps the test set out of every choice, and gives Dev A a documented default instead of library defaults.
 Impact: `run_record.json` gains `thresholds` and `val_metrics`; `test_metrics` changes shape (`at_recommended_conf`, `per_class_ap`).
 Follow-up tasks: Dev A reads `recommended_inference.conf` / `.iou` and `input_size` from the model card when serving.
+
+## DEC-008: Keep YOLO11n at batch 16 for the E1 baseline
+
+Date: 2026-12-10
+Status: Accepted
+Owner: Dev B (delegated authority)
+Context: The Colab GPU smoke test (DEC-005 follow-up) measured 0.65 GB peak memory for YOLO11n at imgsz 640, batch 16, on a 14.6 GB T4 ([colab_environment.md](docs/dataset_notes/colab_environment.md)).
+Decision: Run E1 unchanged: YOLO11n, imgsz 640, batch 16.
+Reason: E1 is the baseline the later experiments are compared against, so it should be the small, fast model. On Colab the 2 CPU cores that prepare images are the likelier bottleneck, so a larger batch alone would not save much time.
+Impact: E1 results ([E1_coco_baseline.md](docs/experiment_reports/E1_coco_baseline.md)) are for YOLO11n. Memory is not a constraint for larger models.
+Follow-up tasks: if vehicle recall on E2 stays low, run YOLO11s as a separate experiment.
+
