@@ -1,13 +1,19 @@
 """SQLite persistence for processing-job status metadata."""
 
+import json
 import os
 import sqlite3
+import tempfile
 from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
 
-from backend.app.schemas.job import JobStatus
+from backend.app.schemas.job import JobStatus, VideoJobMetrics
+from backend.app.services.video_storage import (
+    video_output_path,
+    video_result_metadata_target,
+)
 
 JobState = Literal["queued", "processing", "completed", "failed"]
 _TERMINAL_STATES = {"completed", "failed"}
@@ -40,23 +46,29 @@ def _connect() -> sqlite3.Connection:
             status TEXT NOT NULL CHECK (status IN ('queued', 'processing', 'completed', 'failed')),
             created_at TEXT NOT NULL,
             completed_at TEXT,
-            error TEXT
+            error TEXT,
+            line_y REAL NOT NULL DEFAULT 0.5
         )
         """
     )
+    columns = {row["name"] for row in connection.execute("PRAGMA table_info(processing_jobs)")}
+    if "line_y" not in columns:
+        connection.execute(
+            "ALTER TABLE processing_jobs ADD COLUMN line_y REAL NOT NULL DEFAULT 0.5"
+        )
     return connection
 
 
-def create_job(job_id: str) -> JobStatus:
+def create_job(job_id: str, *, line_y: float = 0.5) -> JobStatus:
     """Create a queued video job. The caller supplies a unique opaque ID."""
     now = datetime.now(timezone.utc).isoformat()
     with closing(_connect()) as connection:
         with connection:
             connection.execute(
-                "INSERT INTO processing_jobs (job_id, job_type, status, created_at) VALUES (?, 'video', 'queued', ?)",
-                (job_id, now),
+                "INSERT INTO processing_jobs (job_id, job_type, status, created_at, line_y) VALUES (?, 'video', 'queued', ?, ?)",
+                (job_id, now, line_y),
             )
-    return JobStatus(job_id=job_id, job_type="video", status="queued", created_at=now)
+    return JobStatus(job_id=job_id, job_type="video", status="queued", created_at=now, line_y=line_y)
 
 
 def claim_next_job() -> JobStatus | None:
@@ -114,11 +126,55 @@ def update_job(
     return JobStatus(**dict(row))
 
 
+def complete_video_job(job_id: str, metrics: VideoJobMetrics) -> JobStatus:
+    """Atomically publish result metrics, then mark a processing job complete.
+
+    The worker must first finish the annotated MP4 at the private output path.
+    """
+    job = get_job(job_id)
+    if job is None:
+        raise ValueError("Unknown video job")
+    if job.status != "processing":
+        raise ValueError(f"Cannot complete a job in {job.status} state")
+
+    output_path = video_output_path(job_id)
+    metadata_path = video_result_metadata_target(job_id)
+    if output_path is None or metadata_path is None:
+        raise ValueError("Invalid video job ID")
+    if not output_path.is_file() or output_path.stat().st_size == 0:
+        raise FileNotFoundError("Annotated video output is missing or empty")
+
+    metadata_path.parent.mkdir(parents=True, exist_ok=True)
+    temporary_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=metadata_path.parent,
+            prefix=".result-",
+            suffix=".tmp",
+            delete=False,
+        ) as staged:
+            temporary_path = Path(staged.name)
+            json.dump(metrics.model_dump(), staged, separators=(",", ":"))
+            staged.write("\n")
+        os.replace(temporary_path, metadata_path)
+        temporary_path = None
+    finally:
+        if temporary_path is not None:
+            temporary_path.unlink(missing_ok=True)
+
+    completed = update_job(job_id, "completed")
+    if completed is None:
+        raise ValueError("Unknown video job")
+    return completed
+
+
 def get_job(job_id: str) -> JobStatus | None:
     """Look up a job without returning input or output filesystem paths."""
     with closing(_connect()) as connection:
         row = connection.execute(
-            "SELECT job_id, job_type, status, created_at, completed_at, error "
+            "SELECT job_id, job_type, status, created_at, completed_at, error, line_y "
             "FROM processing_jobs WHERE job_id = ?",
             (job_id,),
         ).fetchone()

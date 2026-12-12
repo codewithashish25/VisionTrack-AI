@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { ApiError, detectImage } from "./api";
 import type { FrameDetections } from "./types";
+import VideoLab from "./VideoLab";
+import ExperimentLab from "./ExperimentLab";
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const boxColors = ["#83ddc9", "#d3a8ff", "#ffd078", "#82c8ff", "#ff9f9a", "#c6e988"];
@@ -19,6 +21,7 @@ function formatBytes(bytes: number): string {
 }
 
 export default function App() {
+  const [activeLab, setActiveLab] = useState<"image" | "video" | "experiments">("image");
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -85,9 +88,14 @@ export default function App() {
           <span className="brand-mark" aria-hidden="true"><i /><i /><i /><i /></span>
           <span className="brand-name">VISIONTRACK<span>AI</span></span>
         </a>
-        <div className="topbar-right"><span className="status-dot" /> IMAGE LAB <span className="version">MVP / 01</span></div>
+        <nav className="lab-tabs" aria-label="Detection workspace">
+          <button className={activeLab === "image" ? "is-active" : ""} type="button" onClick={() => setActiveLab("image")}>IMAGE LAB</button>
+          <button className={activeLab === "video" ? "is-active" : ""} type="button" onClick={() => setActiveLab("video")}>VIDEO LAB</button>
+          <button className={activeLab === "experiments" ? "is-active" : ""} type="button" onClick={() => setActiveLab("experiments")}>EVALUATION</button>
+        </nav>
       </header>
 
+      <div hidden={activeLab !== "image"}>
       <section className="intro" id="top">
         <div className="eyebrow"><span>01</span> / OBJECT DETECTION</div>
         <h1>See what’s<br /><em>in the frame.</em></h1>
@@ -186,6 +194,13 @@ export default function App() {
       </section>
 
       <footer className="footer-bar"><span>VISIONTRACK AI <i>·</i> MULTI-DATASET OBJECT DETECTION &amp; TRACKING</span><span>LOCAL INFERENCE WORKSPACE <b>●</b></span></footer>
+      </div>
+      <div hidden={activeLab !== "video"}>
+        <VideoLab />
+      </div>
+      <div hidden={activeLab !== "experiments"}>
+        <ExperimentLab />
+      </div>
     </main>
   );
 }

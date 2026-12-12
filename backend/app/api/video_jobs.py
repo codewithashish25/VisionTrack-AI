@@ -6,7 +6,7 @@ import tempfile
 from pathlib import Path
 from uuid import uuid4
 
-from fastapi import APIRouter, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
 
 from backend.app.schemas.job import JobStatus
 from backend.app.services.jobs import create_job
@@ -23,7 +23,10 @@ ALLOWED_VIDEO_SUFFIXES = {".avi", ".mkv", ".mov", ".mp4", ".mpeg", ".mpg", ".web
     response_model=JobStatus,
     status_code=status.HTTP_202_ACCEPTED,
 )
-def submit_video(file: UploadFile = File(...)) -> JobStatus:
+def submit_video(
+    file: UploadFile = File(...),
+    line_y: float = Form(default=0.5, ge=0.1, le=0.9),
+) -> JobStatus:
     """Persist an uploaded video and enqueue it for the video worker."""
     suffix = Path(file.filename or "").suffix.lower()
     if suffix not in ALLOWED_VIDEO_SUFFIXES:
@@ -54,7 +57,7 @@ def submit_video(file: UploadFile = File(...)) -> JobStatus:
         os.replace(temporary_path, input_path)
         temporary_path = None
         try:
-            return create_job(job_id)
+            return create_job(job_id, line_y=line_y)
         except Exception as exc:
             shutil.rmtree(job_dir, ignore_errors=True)
             raise HTTPException(status_code=503, detail="Could not queue video job") from exc

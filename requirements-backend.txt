@@ -7,6 +7,8 @@ python-multipart==0.0.34
 Pillow==13.0.0
 # Match Dev B's training pipeline/checkpoint runtime.
 ultralytics==8.4.229
+# Ultralytics ByteTrack assignment dependency (not installed by its base package).
+lap==0.5.14
 
 # PyTorch is intentionally not pinned here: use Colab's CUDA build there.
 # For local CPU use, follow the platform-specific command in requirements-training.txt.
