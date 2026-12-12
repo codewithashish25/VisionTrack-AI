@@ -1,0 +1,104 @@
+{
+  "model_id": "E1-coco_baseline-2026-12-10",
+  "checkpoint_file": "best.pt",
+  "checkpoint_sha256": "06cee94d685161658884d51e10eec3da13717f3378e1226179f5450f10ce028f",
+  "base_model": "yolo11n.pt",
+  "framework": {
+    "ultralytics": "8.4.229",
+    "torch": "2.14.1+cu130"
+  },
+  "taxonomy_version": "1.0",
+  "classes": {
+    "0": "person",
+    "1": "car",
+    "2": "bus",
+    "3": "truck",
+    "4": "motorcycle",
+    "5": "bicycle"
+  },
+  "input_size": 640,
+  "recommended_inference": {
+    "conf": 0.342,
+    "iou": 0.7,
+    "conf_selected_on": "val split, max mean-over-classes F1",
+    "iou_note": "Ultralytics default; not tuned"
+  },
+  "test_metrics": {
+    "map50": 0.5364,
+    "map50_95": 0.3479,
+    "at_recommended_conf": {
+      "confidence": 0.342,
+      "precision": 0.6814,
+      "recall": 0.4528,
+      "f1": 0.5366,
+      "per_class": {
+        "person": {
+          "precision": 0.7868,
+          "recall": 0.6107,
+          "f1": 0.6876
+        },
+        "car": {
+          "precision": 0.6813,
+          "recall": 0.3986,
+          "f1": 0.503
+        },
+        "bus": {
+          "precision": 0.6753,
+          "recall": 0.6207,
+          "f1": 0.6469
+        },
+        "truck": {
+          "precision": 0.5987,
+          "recall": 0.2993,
+          "f1": 0.3991
+        },
+        "motorcycle": {
+          "precision": 0.66,
+          "recall": 0.4695,
+          "f1": 0.5487
+        },
+        "bicycle": {
+          "precision": 0.6862,
+          "recall": 0.3178,
+          "f1": 0.4344
+        }
+      },
+      "classes_absent_from_split": []
+    },
+    "evaluation_split": "test (held out; official source val split, see docs/dataset_notes/split_policy.md)",
+    "test_images": 1000
+  },
+  "training_data": {
+    "train_pool": {
+      "source": "coco",
+      "images": 8400,
+      "records_sha256": "f5885e149e9013827628ed49c8dfc140c7f62252a28af3da53f5af29eea1fe22"
+    },
+    "train": {
+      "source": "coco",
+      "images": 7560,
+      "records_sha256": "e4a24090395e3a87d27961ea6401403c8ed8f4ca24e65d5f1a73e0c3a074de0b"
+    },
+    "val": {
+      "source": "coco",
+      "images": 840,
+      "records_sha256": "df75111ee54e990df2f41c6e40dbc389a52ff2fb53e9a82ccf109fd4494af596"
+    },
+    "test": {
+      "source": "coco",
+      "images": 1000,
+      "records_sha256": "62abb635306be16be959ae74e740e010b678cf49a00d14df7e581b358b21d50c"
+    }
+  },
+  "experiment": {
+    "id": "E1",
+    "name": "coco_baseline",
+    "run_record": "run_record.json (same run folder)"
+  },
+  "known_limitations": [
+    "Trained on a COCO subset (general photos), not on CCTV or traffic-camera footage.",
+    "COCO labels partial people (e.g. a hand) as person; expect some person detections on body parts.",
+    "Only 87 'bus' boxes in the test split; its per-class numbers are noisy.",
+    "Tested only on coco val images; accuracy on other camera types (CCTV, drone, night) is unmeasured."
+  ]
+}

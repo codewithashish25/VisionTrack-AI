@@ -22,9 +22,11 @@ Overall status: Amber — E1 results and a local checkpoint inference smoke chec
 - [x] Dev B: end-to-end CPU smoke run (real COCO subset → train 1 epoch → test eval → run record). Plumbing only; no results.
 - [x] Dev B: validation-based confidence threshold selection and per-run model card handoff added (DEC-007; PR #8 merged).
 - [x] Dev B: fixed the Colab training notebook to clone `main` after its feature branch was deleted (PR #8).
-- [x] Dev B: E1 COCO baseline training completed on a Colab Tesla T4; the Drive run record reports 1,000 held-out test images, mAP@0.5 0.5364, mAP@0.5:0.95 0.3479, and validation-selected confidence 0.342. Dev A reviewed the metadata and locally loaded the SHA-verified checkpoint.
+- [x] Dev B: Colab GPU smoke test on a T4 (14.6 GB; YOLO11n batch 16 peaks at 0.65 GB). Recorded in `docs/dataset_notes/colab_environment.md`; model size kept for E1 (DEC-008).
+- [x] Dev B: E1 COCO baseline trained and evaluated: YOLO11n, 50 epochs; test (COCO val2017, 1,000 images) mAP@0.5 0.536, mAP@0.5:0.95 0.348; P 0.681 / R 0.453 at conf 0.342 chosen on val. Report: `docs/experiment_reports/E1_coco_baseline.md`.
 
 ## In progress
+- [ ] Dev B → Dev A: hand over the E1 `best.pt` (Google Drive) with `model_card.json` and its sha256 for backend integration.
 - [ ] Dev B: BDD100K registration + download, then label audit (needed for E2).
 - [x] Dev A: retrieved `runs/E1_coco_baseline/train/weights/best.pt`, verified its SHA-256 against the run record/model card (`06cee94d685161658884d51e10eec3da13717f3378e1226179f5450f10ce028f`), and loaded/inferred with it locally. The checkpoint and model card are under ignored `artifacts/checkpoints/E1_coco_baseline/`.
 - [ ] Dev A: exercise the video upload and atomic worker-claim path end to end; the route is registered in OpenAPI, but the upload lifecycle has not yet been run locally.
@@ -37,13 +39,13 @@ Overall status: Amber — E1 results and a local checkpoint inference smoke chec
 ## Current branches / PRs
 - Dev A: PR #7 (model registry, model-card defaults, and SQLite job status API) merged into `main`; setup documentation branch: `codex/project-status-pr7-merged`.
 - Dev A: API contracts in PR #2, image inference in PR #3, backend pins in PR #5, and frontend image workflow in PR #6 are merged.
-- Dev B: dataset and training scaffolding merged in PR #4; threshold/model card handoff merged in PR #8.
+- Dev B: dataset and training scaffolding merged in PR #4; threshold/model card handoff merged in PR #8; E1 results on `feature/dev-b-e1-results`.
 - Dev C: no branch or PR recorded.
 
 ## Latest working artefacts
-- Dataset manifest: pipeline ready; first real manifests are produced by the E1 Colab run.
-- Model checkpoint: Retrieved from Drive to ignored `artifacts/checkpoints/E1_coco_baseline/best.pt`; SHA-256 matches the run record/model card and the backend loaded it successfully. Synthetic blank-image inference returned a valid response; a representative sample image is not present in the repository.
-- Experiment report: `run_record.json`, `model_card.json`, and `model_card.md` are available in the E1 Drive run folder; no report file is checked into this repository yet.
+- Dataset manifest: E1 manifests and validation reports on Google Drive (`MyDrive/VisionTrack-AI/runs/E1_coco_baseline/data/`); split sizes and class counts in `experiments/reports/E1_coco_baseline/run_record.json`.
+- Model checkpoint: E1 `best.pt` on Google Drive (sha256 `06cee94d…ce028f`); approved inference defaults in `experiments/reports/E1_coco_baseline/model_card.json`.
+- Experiment report: [E1 COCO baseline](docs/experiment_reports/E1_coco_baseline.md).
 - Demo: Not available.
 
 ## Next milestone
