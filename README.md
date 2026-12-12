@@ -13,14 +13,17 @@ VisionTrack AI is a multi-dataset object-detection and tracking project. The cur
 From the repository root in PowerShell:
 
 ```powershell
-py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1
+py -3.11 -m venv .venv311
+if (-not (Test-Path .venv311\Scripts\python.exe)) {
+    & "$env:LOCALAPPDATA\Programs\Python\Python311\python.exe" -m venv .venv311
+}
+.\.venv311\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install -r requirements-backend.txt
 uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-The API starts without a model checkpoint. In that state, `/api/health`, `/api/models`, and `/api/jobs/{job_id}` are available, while image inference returns HTTP 503. To enable image inference, configure the checkpoint before starting Uvicorn:
+The API starts without a model checkpoint. In that state, `/api/health`, `/api/models`, `POST /api/jobs/video`, and `/api/jobs/{job_id}` are available, while image inference returns HTTP 503. Video submissions accept multipart `file` uploads up to 500 MiB and create queued jobs; see [backend setup and API notes](backend/README.md) for the worker interface. To enable image inference, configure the checkpoint before starting Uvicorn:
 
 ```powershell
 $env:VISIONTRACK_MODEL_PATH = "C:\path\to\best.pt"
