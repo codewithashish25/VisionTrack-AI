@@ -2,7 +2,6 @@
 
 import json
 import logging
-import os
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
@@ -13,6 +12,7 @@ from backend.app.schemas.experiment import (
     ExperimentInfo,
     ExperimentRegistry,
 )
+from backend.app.services.model_registry import list_model_checkpoints
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -22,13 +22,10 @@ def _model_card_paths() -> list[Path]:
     """Find checked-in run reports and the active checkpoint sidecar."""
     repository_root = Path(__file__).resolve().parents[3]
     candidates = sorted((repository_root / "experiments" / "reports").glob("*/model_card.json"))
-    model_path = os.getenv("VISIONTRACK_MODEL_PATH")
-    if model_path:
-        checkpoint = Path(model_path).expanduser()
-        if checkpoint.is_file():
-            sidecar = checkpoint.with_name("model_card.json")
-            if sidecar.is_file():
-                candidates.insert(0, sidecar)
+    for model in reversed(list_model_checkpoints()):
+        sidecar = model.checkpoint_path.with_name("model_card.json")
+        if model.file_available and sidecar.is_file():
+            candidates.insert(0, sidecar)
     # Prefer the configured checkpoint's card while avoiding duplicate cards
     # when its sidecar is also checked into the experiment reports directory.
     return list(dict.fromkeys(path.resolve() for path in candidates if path.is_file()))

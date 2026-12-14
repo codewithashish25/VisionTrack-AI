@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { ApiError, detectImage } from "./api";
-import type { FrameDetections } from "./types";
+import { ApiError, detectImage, getModels } from "./api";
+import type { FrameDetections, ModelInfo } from "./types";
 import VideoLab from "./VideoLab";
 import ExperimentLab from "./ExperimentLab";
 
@@ -10,7 +10,7 @@ const boxColors = ["#83ddc9", "#d3a8ff", "#ffd078", "#82c8ff", "#ff9f9a", "#c6e9
 
 function getErrorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) return "Something went wrong while analyzing this image.";
-  if (error.status === 503) return "The API is running, but no model checkpoint is configured yet. Set VISIONTRACK_MODEL_PATH on the backend.";
+  if (error.status === 503) return "The API is running, but no usable model checkpoint is available.";
   if (error.status === 413) return "This image is larger than the 10 MiB upload limit.";
   if (error.status === 422) return error.message;
   return error.message;
@@ -29,6 +29,26 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [models, setModels] = useState<ModelInfo[]>([]);
+  const [selectedModelId, setSelectedModelId] = useState("");
+  const [modelsLoading, setModelsLoading] = useState(true);
+  const [modelsError, setModelsError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    getModels().then((registry) => {
+      if (!active) return;
+      const available = registry.models.filter((model) => model.file_available);
+      setModels(available);
+      const defaultModel = available.find((model) => model.id === registry.configured_model_id) ?? available[0];
+      setSelectedModelId(defaultModel?.id ?? "");
+    }).catch((requestError: unknown) => {
+      if (active) setModelsError(getErrorMessage(requestError));
+    }).finally(() => {
+      if (active) setModelsLoading(false);
+    });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     if (!file) {
@@ -61,12 +81,12 @@ export default function App() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!file || busy) return;
+    if (!file || busy || !selectedModelId) return;
     setBusy(true);
     setError(null);
     setResult(null);
     try {
-      setResult(await detectImage(file));
+      setResult(await detectImage(file, selectedModelId));
     } catch (requestError) {
       setError(getErrorMessage(requestError));
     } finally {
@@ -109,6 +129,12 @@ export default function App() {
             <span className="step-badge">01</span>
           </div>
           <form onSubmit={handleSubmit}>
+            <label className="model-select">
+              <span>DETECTION MODEL</span>
+              <select value={selectedModelId} disabled={modelsLoading || models.length === 0 || busy} onChange={(event) => setSelectedModelId(event.currentTarget.value)}>
+                {models.length === 0 ? <option value="">{modelsLoading ? "Loading models…" : "No model available"}</option> : models.map((model) => <option key={model.id} value={model.id}>{model.id === "configured" ? model.name : `${model.id} · ${model.name}`}</option>)}
+              </select>
+            </label>
             <input
               ref={inputRef}
               className="visually-hidden"
@@ -141,10 +167,12 @@ export default function App() {
               </div>
             )}
 
-            <button className="analyze-button" type="submit" disabled={!file || busy}>
+            <button className="analyze-button" type="submit" disabled={!file || !selectedModelId || modelsLoading || busy}>
               {busy ? <><span className="spinner" /> ANALYZING IMAGE</> : <>RUN DETECTION <span>↗</span></>}
             </button>
           </form>
+          {modelsError && <p className="error-message" role="alert">{modelsError}</p>}
+          {!modelsLoading && models.length === 0 && !modelsError && <p className="model-help">Add checkpoints under <code>artifacts/checkpoints/&lt;model&gt;/</code> or set <code>VISIONTRACK_MODEL_PATH</code>.</p>}
           <div className="panel-note"><span>i</span><p>Images are processed by your local VisionTrack API and are not stored by this interface.</p></div>
         </aside>
 

@@ -1,7 +1,7 @@
 """Lazy YOLO model loading and conversion to the canonical response schema."""
 
 import json
-import os
+import threading
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -9,10 +9,14 @@ from typing import Any
 from PIL import Image
 
 from backend.app.schemas import Detection, FrameDetections
+from backend.app.services.model_registry import resolve_model_checkpoint
 
 
 class ModelUnavailable(RuntimeError):
     """Raised when no usable model checkpoint is configured."""
+
+
+_INFERENCE_LOCK = threading.RLock()
 
 
 @lru_cache(maxsize=1)
@@ -46,13 +50,9 @@ def _inference_options(checkpoint_path: str) -> dict[str, float | int]:
     return {"conf": float(confidence), "iou": float(iou), "imgsz": image_size}
 
 
-@lru_cache(maxsize=1)
-def _load_model() -> Any:
-    model_path = os.getenv("VISIONTRACK_MODEL_PATH")
-    if not model_path:
-        raise ModelUnavailable("No model is configured; set VISIONTRACK_MODEL_PATH")
-
-    checkpoint = Path(model_path).expanduser()
+@lru_cache(maxsize=4)
+def _load_model(checkpoint_path: str) -> Any:
+    checkpoint = Path(checkpoint_path)
     if not checkpoint.is_file():
         raise ModelUnavailable("Configured model checkpoint does not exist")
 
@@ -71,12 +71,16 @@ def _class_name(names: Any, class_id: int) -> str:
         return str(class_id)
 
 
-def predict_image(image: Image.Image) -> FrameDetections:
-    """Run the configured YOLO checkpoint and normalize its first result."""
-    model_path = os.getenv("VISIONTRACK_MODEL_PATH")
-    options = _inference_options(str(Path(model_path).expanduser())) if model_path else {}
-    model = _load_model()
-    results = model.predict(source=image, verbose=False, **options)
+def predict_image(image: Image.Image, model_id: str | None = None) -> FrameDetections:
+    """Run a locally registered YOLO checkpoint and normalize its first result."""
+    checkpoint = resolve_model_checkpoint(model_id)
+    if checkpoint is None:
+        raise ModelUnavailable("Requested model is unavailable; check GET /api/models")
+    model_path = str(checkpoint.resolve())
+    options = _inference_options(model_path)
+    with _INFERENCE_LOCK:
+        model = _load_model(model_path)
+        results = model.predict(source=image, verbose=False, **options)
     if not results:
         return FrameDetections(
             frame_index=0,

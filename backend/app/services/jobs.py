@@ -59,7 +59,8 @@ def _initialize_schema(path: Path) -> None:
                     created_at TEXT NOT NULL,
                     completed_at TEXT,
                     error TEXT,
-                    line_y REAL NOT NULL DEFAULT 0.5
+                    line_y REAL NOT NULL DEFAULT 0.5,
+                    model_id TEXT
                 )
                 """
             )
@@ -71,6 +72,8 @@ def _initialize_schema(path: Path) -> None:
                 connection.execute(
                     "ALTER TABLE processing_jobs ADD COLUMN line_y REAL NOT NULL DEFAULT 0.5"
                 )
+            if "model_id" not in columns:
+                connection.execute("ALTER TABLE processing_jobs ADD COLUMN model_id TEXT")
             connection.execute(
                 "CREATE INDEX IF NOT EXISTS idx_jobs_status_created "
                 "ON processing_jobs (status, created_at, job_id)"
@@ -93,16 +96,28 @@ def _connect() -> sqlite3.Connection:
     return connection
 
 
-def create_job(job_id: str, *, line_y: float = 0.5) -> JobStatus:
+def create_job(
+    job_id: str,
+    *,
+    line_y: float = 0.5,
+    model_id: str | None = None,
+) -> JobStatus:
     """Create a queued video job. The caller supplies a unique opaque ID."""
     now = datetime.now(timezone.utc).isoformat()
     with closing(_connect()) as connection:
         with connection:
             connection.execute(
-                "INSERT INTO processing_jobs (job_id, job_type, status, created_at, line_y) VALUES (?, 'video', 'queued', ?, ?)",
-                (job_id, now, line_y),
+                "INSERT INTO processing_jobs (job_id, job_type, status, created_at, line_y, model_id) VALUES (?, 'video', 'queued', ?, ?, ?)",
+                (job_id, now, line_y, model_id),
             )
-    return JobStatus(job_id=job_id, job_type="video", status="queued", created_at=now, line_y=line_y)
+    return JobStatus(
+        job_id=job_id,
+        job_type="video",
+        status="queued",
+        created_at=now,
+        line_y=line_y,
+        model_id=model_id,
+    )
 
 
 def claim_next_job() -> JobStatus | None:
@@ -208,7 +223,7 @@ def get_job(job_id: str) -> JobStatus | None:
     """Look up a job without returning input or output filesystem paths."""
     with closing(_connect()) as connection:
         row = connection.execute(
-            "SELECT job_id, job_type, status, created_at, completed_at, error, line_y "
+            "SELECT job_id, job_type, status, created_at, completed_at, error, line_y, model_id "
             "FROM processing_jobs WHERE job_id = ?",
             (job_id,),
         ).fetchone()
