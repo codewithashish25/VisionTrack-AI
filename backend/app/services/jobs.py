@@ -4,6 +4,7 @@ import json
 import os
 import sqlite3
 import tempfile
+import threading
 from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
@@ -23,6 +24,8 @@ _TRANSITIONS = {
     "completed": {"completed"},
     "failed": {"failed"},
 }
+_SCHEMA_LOCK = threading.Lock()
+_INITIALIZED_DATABASES: set[str] = set()
 
 
 def _database_path() -> Path:
@@ -33,29 +36,60 @@ def _database_path() -> Path:
     return repository_root / "artifacts" / "jobs.sqlite3"
 
 
+def _initialize_schema(path: Path) -> None:
+    """Create or migrate the job table once per database, safely across workers."""
+    database_key = str(path.resolve())
+    if database_key in _INITIALIZED_DATABASES:
+        return
+
+    with _SCHEMA_LOCK:
+        if database_key in _INITIALIZED_DATABASES:
+            return
+        connection = sqlite3.connect(path, timeout=10)
+        connection.row_factory = sqlite3.Row
+        try:
+            # Serialize first-start migrations across API and worker processes.
+            connection.execute("BEGIN IMMEDIATE")
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS processing_jobs (
+                    job_id TEXT PRIMARY KEY,
+                    job_type TEXT NOT NULL CHECK (job_type = 'video'),
+                    status TEXT NOT NULL CHECK (status IN ('queued', 'processing', 'completed', 'failed')),
+                    created_at TEXT NOT NULL,
+                    completed_at TEXT,
+                    error TEXT,
+                    line_y REAL NOT NULL DEFAULT 0.5
+                )
+                """
+            )
+            columns = {
+                row["name"]
+                for row in connection.execute("PRAGMA table_info(processing_jobs)")
+            }
+            if "line_y" not in columns:
+                connection.execute(
+                    "ALTER TABLE processing_jobs ADD COLUMN line_y REAL NOT NULL DEFAULT 0.5"
+                )
+            connection.execute(
+                "CREATE INDEX IF NOT EXISTS idx_jobs_status_created "
+                "ON processing_jobs (status, created_at, job_id)"
+            )
+            connection.commit()
+            _INITIALIZED_DATABASES.add(database_key)
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.close()
+
+
 def _connect() -> sqlite3.Connection:
     path = _database_path()
     path.parent.mkdir(parents=True, exist_ok=True)
+    _initialize_schema(path)
     connection = sqlite3.connect(path, timeout=10)
     connection.row_factory = sqlite3.Row
-    connection.execute(
-        """
-        CREATE TABLE IF NOT EXISTS processing_jobs (
-            job_id TEXT PRIMARY KEY,
-            job_type TEXT NOT NULL CHECK (job_type = 'video'),
-            status TEXT NOT NULL CHECK (status IN ('queued', 'processing', 'completed', 'failed')),
-            created_at TEXT NOT NULL,
-            completed_at TEXT,
-            error TEXT,
-            line_y REAL NOT NULL DEFAULT 0.5
-        )
-        """
-    )
-    columns = {row["name"] for row in connection.execute("PRAGMA table_info(processing_jobs)")}
-    if "line_y" not in columns:
-        connection.execute(
-            "ALTER TABLE processing_jobs ADD COLUMN line_y REAL NOT NULL DEFAULT 0.5"
-        )
     return connection
 
 
