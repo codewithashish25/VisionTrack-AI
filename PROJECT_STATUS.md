@@ -1,53 +1,51 @@
 # VisionTrack AI — Project Status
 
-Last updated: 2026-12-11
+Last updated: 2026-12-14
 Current week: Not assessed
-Overall status: Amber — E1 results and a local checkpoint inference smoke check are recorded; video endpoint verification, BDD100K work, and full video/tracking integration remain outstanding.
+Overall status: Amber — E1 is trained and evaluated; Dev A's integrated image/video application and experiment-results view are pushed. The generated-clip video workflow completed locally, but track crossings have not been validated on real moving-object footage. BDD100K/E2 and a project demo remain outstanding.
 
 ## Completed
+
 - [x] Initial project scaffold created and merged (PR #1).
-- [x] Dev A: restored the root README with verified Windows backend and frontend setup steps.
-- [x] Dev A: API contracts and image inference backend merged (PRs #2 and #3).
-- [x] Dev A: backend runtime dependency pins merged (PR #5).
-- [x] Dev A: image detection frontend connected to `POST /api/detect/image`; PR #6 merged (frontend production build passed).
-- [x] Dev A: added `GET /api/models` to report configured checkpoint file availability without exposing its path (PR #7 merged).
-- [x] Dev A: model registry route logic and OpenAPI registration checked under Python 3.11.9 with the pinned FastAPI, Pydantic, Uvicorn, python-multipart, and Pillow versions; unset, present, and missing checkpoint cases pass, with no local path returned.
-- [x] Dev A: image inference reads the approved confidence, NMS IoU, and input size from a neighboring model card (DEC-007); missing cards retain library defaults, invalid settings fail closed.
-- [x] Dev A: added the SQLite-backed `GET /api/jobs/{job_id}` status endpoint and documented its producer/worker interface for Dev C.
-- [x] Dev A: added `POST /api/jobs/video` with bounded multipart uploads and durable input storage, plus an atomic queued-job claim and private input-path helper for Dev C's worker.
-- [x] Dev A: loaded the SHA-verified E1 checkpoint through the backend on Python 3.11.9, CPU PyTorch 2.15.0, and Ultralytics 8.4.229; a generated 640×480 image returned a valid `FrameDetections` response.
-- [x] Dev B: COCO class mapping verified from `instances_val2017.json` (DEC-001).
-- [x] Dev B: dataset pipeline (COCO + BDD100K adapters, validation reports, YOLO export, leakage check); 15 unit tests passing (PR #4).
-- [x] Dev B: experiment runner, E1/E2 configs, and Colab notebooks added (PR #4).
-- [x] Dev B: end-to-end CPU smoke run (real COCO subset → train 1 epoch → test eval → run record). Plumbing only; no results.
-- [x] Dev B: validation-based confidence threshold selection and per-run model card handoff added (DEC-007; PR #8 merged).
-- [x] Dev B: fixed the Colab training notebook to clone `main` after its feature branch was deleted (PR #8).
-- [x] Dev B: Colab GPU smoke test on a T4 (14.6 GB; YOLO11n batch 16 peaks at 0.65 GB). Recorded in `docs/dataset_notes/colab_environment.md`; model size kept for E1 (DEC-008).
-- [x] Dev B: E1 COCO baseline trained and evaluated: YOLO11n, 50 epochs; test (COCO val2017, 1,000 images) mAP@0.5 0.536, mAP@0.5:0.95 0.348; P 0.681 / R 0.453 at conf 0.342 chosen on val. Report: `docs/experiment_reports/E1_coco_baseline.md`.
+- [x] Dev A: API contracts, image inference backend, pinned runtime, image frontend, and `/api/models` endpoint merged (PRs #2, #3, #5, #6, and #7).
+- [x] Dev A: image inference applies the checkpoint model card's confidence, NMS IoU, and input size; invalid settings fail closed.
+- [x] Dev A: SQLite-backed video job status and bounded video upload endpoints implemented.
+- [x] Dev A: video worker processes queued clips with YOLO and ByteTrack, writes annotated MP4 results, and reports frame, detection, track, class-count, and directional line-crossing metrics.
+- [x] Dev A: React Video Lab supports upload, job progress, a configurable horizontal count line, annotated playback, and metrics.
+- [x] Dev A: `/api/experiments` and Evaluation tab expose validated held-out and per-class metrics from report cards and the configured checkpoint sidecar.
+- [x] Dev A: verified the E1 checkpoint SHA-256 (`06cee94d685161658884d51e10eec3da13717f3378e1226179f5450f10ce028f`) and loaded it for local image inference.
+- [x] Dev A: generated four-frame MP4 completed the local upload → queue claim → worker → result metadata → video retrieval smoke workflow. It produced a valid video with zero detections; this did not validate real-object tracking or line crossings.
+- [x] Dev A: Python backend compilation and frontend production builds pass for the latest code.
+- [x] Dev B: COCO class mapping verified from `instances_val2017.json` (DEC-001); dataset pipeline and training runner added (PR #4).
+- [x] Dev B: Colab GPU smoke test recorded; E1 COCO baseline trained and evaluated for 50 epochs. Report and model card are in `docs/experiment_reports/E1_coco_baseline.md` and `experiments/reports/E1_coco_baseline/` (PR #10 merged).
 
 ## In progress
-- [ ] Dev B → Dev A: hand over the E1 `best.pt` (Google Drive) with `model_card.json` and its sha256 for backend integration.
-- [ ] Dev B: BDD100K registration + download, then label audit (needed for E2).
-- [x] Dev A: retrieved `runs/E1_coco_baseline/train/weights/best.pt`, verified its SHA-256 against the run record/model card (`06cee94d685161658884d51e10eec3da13717f3378e1226179f5450f10ce028f`), and loaded/inferred with it locally. The checkpoint and model card are under ignored `artifacts/checkpoints/E1_coco_baseline/`.
-- [ ] Dev A: exercise the video upload and atomic worker-claim path end to end; the route is registered in OpenAPI, but the upload lifecycle has not yet been run locally.
-- [ ] Dev C: video worker processing, tracking, analytics, frontend integration, and demo. The worker can claim queued jobs and resolve uploads through the Dev A service helpers; result retrieval still needs Dev C's output artifact and metadata contract (no branch or PR recorded; current status needs confirmation).
+
+- [ ] Dev A: validate line-crossing counts and end-to-end UI behavior on a representative real video with detected moving objects.
+- [ ] Dev A: have another team member follow the setup instructions from a clean environment and record any issues.
+- [ ] Dev B: register/download BDD100K, audit real labels, verify mappings, and complete the E2 road-scene training run and report.
+- [ ] Team: record a project demo with image inference and real video tracking. No demo artifact is recorded yet.
+- [ ] Dev C: confirm any remaining independent work; no separate Dev C branch/PR is recorded here. Dev A's current branch contains the integrated video worker and UI.
 
 ## Decisions required
-- Confirm BDD100K release/access details and verify its mappings after download.
-- DEC-003: BDD100K `rider` handling before E4 mixed training.
+
+- Confirm BDD100K access details and verify its class mappings after download.
+- DEC-003: decide BDD100K `rider` handling before any E4 mixed training.
 
 ## Current branches / PRs
-- Dev A: PR #7 (model registry, model-card defaults, and SQLite job status API) merged into `main`; setup documentation branch: `codex/project-status-pr7-merged`.
-- Dev A: API contracts in PR #2, image inference in PR #3, backend pins in PR #5, and frontend image workflow in PR #6 are merged.
-- Dev B: dataset and training scaffolding merged in PR #4; threshold/model card handoff merged in PR #8; E1 results on `feature/dev-b-e1-results`.
-- Dev C: no branch or PR recorded.
+
+- Dev A: `codex/project-status-pr7-merged` is pushed through `200fd54` (`feat: discover experiment report cards`). The branch includes the video tracking and evaluation UI commit `7ce45d2`; a current PR state is not recorded here.
+- Dev B: dataset and training scaffolding (PR #4), threshold/model-card handoff (PR #8), and E1 results (PR #10) are merged into the branch history.
+- Dev C: no separate branch or PR recorded.
 
 ## Latest working artefacts
-- Dataset manifest: E1 manifests and validation reports on Google Drive (`MyDrive/VisionTrack-AI/runs/E1_coco_baseline/data/`); split sizes and class counts in `experiments/reports/E1_coco_baseline/run_record.json`.
-- Model checkpoint: E1 `best.pt` on Google Drive (sha256 `06cee94d…ce028f`); approved inference defaults in `experiments/reports/E1_coco_baseline/model_card.json`.
-- Experiment report: [E1 COCO baseline](docs/experiment_reports/E1_coco_baseline.md).
-- Demo: Not available.
+
+- E1 dataset records and split details: `experiments/reports/E1_coco_baseline/run_record.json`.
+- E1 report: [E1 COCO baseline](docs/experiment_reports/E1_coco_baseline.md).
+- E1 checkpoint: `best.pt` remains outside Git under ignored `artifacts/checkpoints/E1_coco_baseline/`; its SHA-256 was verified against the run record and model card, which is stored beside the checkpoint.
+- Demo: not available.
 
 ## Next milestone
+
 - Target date: Not set.
-- Acceptance criteria: See the four-week plan in [docs/implementation.md](docs/implementation.md).
+- Acceptance criteria: validate image and video workflows through the UI with a real clip; confirm track IDs and line counts; complete E2 or document its blocker; record a demo; have another team member reproduce setup. See [the four-week plan](docs/implementation.md).

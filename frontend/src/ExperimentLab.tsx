@@ -40,7 +40,7 @@ export default function ExperimentLab() {
           : experiments.length === 0 ? (
             <section className="experiment-empty" aria-live="polite">
               <span className="section-kicker">NO EVALUATION AVAILABLE</span>
-              <p>Set <code>VISIONTRACK_MODEL_PATH</code> to a checkpoint with a valid neighboring <code>model_card.json</code>.</p>
+              <p>Add a valid <code>model_card.json</code> under <code>experiments/reports/&lt;run&gt;/</code> or beside the configured checkpoint.</p>
             </section>
           ) : experiments.map((experiment) => (
             <article className="experiment-card" key={experiment.model_id}>
