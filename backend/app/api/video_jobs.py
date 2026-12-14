@@ -10,6 +10,7 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
 
 from backend.app.schemas.job import JobStatus
 from backend.app.services.jobs import create_job
+from backend.app.services.model_registry import public_model_registry, resolve_model_checkpoint
 from backend.app.services.video_storage import video_root
 
 router = APIRouter()
@@ -26,14 +27,21 @@ ALLOWED_VIDEO_SUFFIXES = {".avi", ".mkv", ".mov", ".mp4", ".mpeg", ".mpg", ".web
 def submit_video(
     file: UploadFile = File(...),
     line_y: float = Form(default=0.5, ge=0.1, le=0.9),
+    model_id: str | None = Form(default=None),
 ) -> JobStatus:
     """Persist an uploaded video and enqueue it for the video worker."""
+    if not isinstance(model_id, str):
+        model_id = None
     suffix = Path(file.filename or "").suffix.lower()
     if suffix not in ALLOWED_VIDEO_SUFFIXES:
         raise HTTPException(
             status_code=415,
             detail="Unsupported video format; use MP4, MOV, MKV, AVI, MPEG, MPG, or WebM",
         )
+
+    selected_model_id = model_id or public_model_registry().configured_model_id
+    if resolve_model_checkpoint(selected_model_id) is None:
+        raise HTTPException(status_code=422, detail="Select an available model before uploading a video")
 
     job_id = uuid4().hex
     job_dir = video_root() / job_id
@@ -57,7 +65,7 @@ def submit_video(
         os.replace(temporary_path, input_path)
         temporary_path = None
         try:
-            return create_job(job_id, line_y=line_y)
+            return create_job(job_id, line_y=line_y, model_id=selected_model_id)
         except Exception as exc:
             shutil.rmtree(job_dir, ignore_errors=True)
             raise HTTPException(status_code=503, detail="Could not queue video job") from exc

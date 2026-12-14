@@ -12,11 +12,17 @@ export type FrameDetections = {
   detections: Detection[];
 };
 
+export type ModelInfo = { id: string; name: string; file_available: boolean };
+export type ModelRegistry = { models: ModelInfo[]; configured_model_id: string | null };
+
 export type JobStatus = {
   job_id: string;
   job_type: "video";
   status: "queued" | "processing" | "completed" | "failed";
+  model_id: string | null;
   line_y: number;
+  frames_processed: number;
+  frames_total: number | null;
   created_at: string;
   completed_at: string | null;
   error: string | null;

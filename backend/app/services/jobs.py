@@ -4,6 +4,7 @@ import json
 import os
 import sqlite3
 import tempfile
+import threading
 from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
@@ -23,6 +24,8 @@ _TRANSITIONS = {
     "completed": {"completed"},
     "failed": {"failed"},
 }
+_SCHEMA_LOCK = threading.Lock()
+_INITIALIZED_DATABASES: set[str] = set()
 
 
 def _database_path() -> Path:
@@ -33,42 +36,96 @@ def _database_path() -> Path:
     return repository_root / "artifacts" / "jobs.sqlite3"
 
 
+def _initialize_schema(path: Path) -> None:
+    """Create or migrate the job table once per database, safely across workers."""
+    database_key = str(path.resolve())
+    if database_key in _INITIALIZED_DATABASES:
+        return
+
+    with _SCHEMA_LOCK:
+        if database_key in _INITIALIZED_DATABASES:
+            return
+        connection = sqlite3.connect(path, timeout=10)
+        connection.row_factory = sqlite3.Row
+        try:
+            # Serialize first-start migrations across API and worker processes.
+            connection.execute("BEGIN IMMEDIATE")
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS processing_jobs (
+                    job_id TEXT PRIMARY KEY,
+                    job_type TEXT NOT NULL CHECK (job_type = 'video'),
+                    status TEXT NOT NULL CHECK (status IN ('queued', 'processing', 'completed', 'failed')),
+                    created_at TEXT NOT NULL,
+                    completed_at TEXT,
+                    error TEXT,
+                    line_y REAL NOT NULL DEFAULT 0.5,
+                    model_id TEXT,
+                    frames_processed INTEGER NOT NULL DEFAULT 0,
+                    frames_total INTEGER
+                )
+                """
+            )
+            columns = {
+                row["name"]
+                for row in connection.execute("PRAGMA table_info(processing_jobs)")
+            }
+            if "line_y" not in columns:
+                connection.execute(
+                    "ALTER TABLE processing_jobs ADD COLUMN line_y REAL NOT NULL DEFAULT 0.5"
+                )
+            if "model_id" not in columns:
+                connection.execute("ALTER TABLE processing_jobs ADD COLUMN model_id TEXT")
+            if "frames_processed" not in columns:
+                connection.execute(
+                    "ALTER TABLE processing_jobs ADD COLUMN frames_processed INTEGER NOT NULL DEFAULT 0"
+                )
+            if "frames_total" not in columns:
+                connection.execute("ALTER TABLE processing_jobs ADD COLUMN frames_total INTEGER")
+            connection.execute(
+                "CREATE INDEX IF NOT EXISTS idx_jobs_status_created "
+                "ON processing_jobs (status, created_at, job_id)"
+            )
+            connection.commit()
+            _INITIALIZED_DATABASES.add(database_key)
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.close()
+
+
 def _connect() -> sqlite3.Connection:
     path = _database_path()
     path.parent.mkdir(parents=True, exist_ok=True)
+    _initialize_schema(path)
     connection = sqlite3.connect(path, timeout=10)
     connection.row_factory = sqlite3.Row
-    connection.execute(
-        """
-        CREATE TABLE IF NOT EXISTS processing_jobs (
-            job_id TEXT PRIMARY KEY,
-            job_type TEXT NOT NULL CHECK (job_type = 'video'),
-            status TEXT NOT NULL CHECK (status IN ('queued', 'processing', 'completed', 'failed')),
-            created_at TEXT NOT NULL,
-            completed_at TEXT,
-            error TEXT,
-            line_y REAL NOT NULL DEFAULT 0.5
-        )
-        """
-    )
-    columns = {row["name"] for row in connection.execute("PRAGMA table_info(processing_jobs)")}
-    if "line_y" not in columns:
-        connection.execute(
-            "ALTER TABLE processing_jobs ADD COLUMN line_y REAL NOT NULL DEFAULT 0.5"
-        )
     return connection
 
 
-def create_job(job_id: str, *, line_y: float = 0.5) -> JobStatus:
+def create_job(
+    job_id: str,
+    *,
+    line_y: float = 0.5,
+    model_id: str | None = None,
+) -> JobStatus:
     """Create a queued video job. The caller supplies a unique opaque ID."""
     now = datetime.now(timezone.utc).isoformat()
     with closing(_connect()) as connection:
         with connection:
             connection.execute(
-                "INSERT INTO processing_jobs (job_id, job_type, status, created_at, line_y) VALUES (?, 'video', 'queued', ?, ?)",
-                (job_id, now, line_y),
+                "INSERT INTO processing_jobs (job_id, job_type, status, created_at, line_y, model_id) VALUES (?, 'video', 'queued', ?, ?, ?)",
+                (job_id, now, line_y, model_id),
             )
-    return JobStatus(job_id=job_id, job_type="video", status="queued", created_at=now, line_y=line_y)
+    return JobStatus(
+        job_id=job_id,
+        job_type="video",
+        status="queued",
+        created_at=now,
+        line_y=line_y,
+        model_id=model_id,
+    )
 
 
 def claim_next_job() -> JobStatus | None:
@@ -84,7 +141,7 @@ def claim_next_job() -> JobStatus | None:
                 return None
             job_id = row["job_id"]
             connection.execute(
-                "UPDATE processing_jobs SET status = 'processing' "
+                "UPDATE processing_jobs SET status = 'processing', frames_processed = 0, frames_total = NULL "
                 "WHERE job_id = ? AND status = 'queued'",
                 (job_id,),
             )
@@ -99,6 +156,8 @@ def update_job(
     status: JobState,
     *,
     error: str | None = None,
+    frames_processed: int | None = None,
+    frames_total: int | None = None,
 ) -> JobStatus | None:
     """Move a job through its lifecycle, returning None when it is unknown."""
     with closing(_connect()) as connection:
@@ -116,9 +175,14 @@ def update_job(
                 completed_at = datetime.now(timezone.utc).isoformat()
             if status != "failed":
                 error = None
+            completed_frames = (
+                row["frames_processed"] if frames_processed is None else frames_processed
+            )
+            total_frames = row["frames_total"] if frames_total is None else frames_total
             connection.execute(
-                "UPDATE processing_jobs SET status = ?, completed_at = ?, error = ? WHERE job_id = ?",
-                (status, completed_at, error, job_id),
+                "UPDATE processing_jobs SET status = ?, completed_at = ?, error = ?, "
+                "frames_processed = ?, frames_total = ? WHERE job_id = ?",
+                (status, completed_at, error, completed_frames, total_frames, job_id),
             )
             row = connection.execute(
                 "SELECT * FROM processing_jobs WHERE job_id = ?", (job_id,)
@@ -174,7 +238,8 @@ def get_job(job_id: str) -> JobStatus | None:
     """Look up a job without returning input or output filesystem paths."""
     with closing(_connect()) as connection:
         row = connection.execute(
-            "SELECT job_id, job_type, status, created_at, completed_at, error, line_y "
+            "SELECT job_id, job_type, status, created_at, completed_at, error, line_y, model_id, "
+            "frames_processed, frames_total "
             "FROM processing_jobs WHERE job_id = ?",
             (job_id,),
         ).fetchone()

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { ApiError, getJobResult, getJobStatus, getVideoUrl, submitVideo } from "./api";
-import type { JobStatus, VideoJobResult } from "./types";
+import { ApiError, getJobResult, getJobStatus, getModels, getVideoUrl, submitVideo } from "./api";
+import type { JobStatus, ModelInfo, VideoJobResult } from "./types";
 
 const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
 const VIDEO_NAME = /\.(avi|mkv|mov|mp4|mpeg|mpg|webm)$/i;
@@ -37,7 +37,26 @@ export default function VideoLab() {
   const [submitting, setSubmitting] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [lineY, setLineY] = useState(0.5);
+  const [models, setModels] = useState<ModelInfo[]>([]);
+  const [selectedModelId, setSelectedModelId] = useState("");
+  const [modelsLoading, setModelsLoading] = useState(true);
   const jobId = job?.job_id;
+
+  useEffect(() => {
+    let active = true;
+    getModels().then((registry) => {
+      if (!active) return;
+      const available = registry.models.filter((model) => model.file_available);
+      setModels(available);
+      const defaultModel = available.find((model) => model.id === registry.configured_model_id) ?? available[0];
+      setSelectedModelId(defaultModel?.id ?? "");
+    }).catch((modelsError) => {
+      if (active) setError(getErrorMessage(modelsError));
+    }).finally(() => {
+      if (active) setModelsLoading(false);
+    });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     if (!file) {
@@ -106,13 +125,13 @@ export default function VideoLab() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!file || submitting) return;
+    if (!file || !selectedModelId || submitting) return;
     setSubmitting(true);
     setError(null);
     setJob(null);
     setResult(null);
     try {
-      setJob(await submitVideo(file, lineY));
+      setJob(await submitVideo(file, lineY, selectedModelId));
     } catch (submitError) {
       setError(getErrorMessage(submitError));
     } finally {
@@ -145,6 +164,12 @@ export default function VideoLab() {
             <span className="step-badge">01</span>
           </div>
           <form onSubmit={handleSubmit}>
+            <label className="model-select">
+              <span>TRACKING MODEL</span>
+              <select value={selectedModelId} disabled={modelsLoading || models.length === 0 || Boolean(busy)} onChange={(event) => setSelectedModelId(event.currentTarget.value)}>
+                {models.length === 0 ? <option value="">{modelsLoading ? "Loading models…" : "No model available"}</option> : models.map((model) => <option key={model.id} value={model.id}>{model.id === "configured" ? model.name : `${model.id} · ${model.name}`}</option>)}
+              </select>
+            </label>
             <input
               ref={inputRef}
               className="visually-hidden"
@@ -183,10 +208,11 @@ export default function VideoLab() {
               <small>Horizontal line position · top to bottom</small>
             </label>
 
-            <button className="analyze-button" type="submit" disabled={!file || Boolean(busy)}>
+            <button className="analyze-button" type="submit" disabled={!file || !selectedModelId || modelsLoading || Boolean(busy)}>
               {busy ? <><span className="spinner" /> {submitting ? "UPLOADING VIDEO" : statusLabel(job?.status ?? "queued")}</> : <>RUN TRACKING <span>↗</span></>}
             </button>
           </form>
+          {!modelsLoading && models.length === 0 && <p className="model-help">Add checkpoints under <code>artifacts/checkpoints/&lt;model&gt;/</code> or set <code>VISIONTRACK_MODEL_PATH</code>.</p>}
           <div className="panel-note"><span>i</span><p>Keep the backend API and video worker running. Video processing requires a configured model checkpoint.</p></div>
         </aside>
 
@@ -209,7 +235,10 @@ export default function VideoLab() {
             )}
           </div>
 
-          {job && <p className="job-message" role="status">Job <code>{job.job_id}</code> · {job.status === "failed" ? job.error : statusLabel(job.status)}</p>}
+          {job && <p className="job-message" role="status">Job <code>{job.job_id}</code> · {job.status === "failed" ? job.error : statusLabel(job.status)}{job.status === "processing" && ` · ${job.frames_processed.toLocaleString()}${job.frames_total ? ` / ${job.frames_total.toLocaleString()} frames` : " frames"}`}</p>}
+          {job?.status === "processing" && job.frames_total !== null && job.frames_total > 0 && (
+            <progress className="video-progress" value={Math.min(job.frames_processed, job.frames_total)} max={job.frames_total} aria-label="Video processing progress" />
+          )}
           {error && <p className="error-message" role="alert">{error}</p>}
           {result && (
             <>

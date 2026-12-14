@@ -9,6 +9,7 @@ from pathlib import Path
 from backend.app.schemas.job import JobStatus, VideoJobMetrics
 from backend.app.services.detector import ModelUnavailable, _inference_options
 from backend.app.services.jobs import complete_video_job, get_job, update_job
+from backend.app.services.model_registry import resolve_model_checkpoint
 from backend.app.services.video_storage import video_input_path, video_output_path
 
 logger = logging.getLogger(__name__)
@@ -19,24 +20,21 @@ class VideoProcessingError(RuntimeError):
     """A safe, user-displayable video processing failure."""
 
 
-def _load_video_model():
-    model_path = os.getenv("VISIONTRACK_MODEL_PATH")
-    if not model_path:
-        raise VideoProcessingError("No model is configured for video processing")
-
-    checkpoint = Path(model_path).expanduser()
-    if not checkpoint.is_file():
-        raise VideoProcessingError("Configured model checkpoint does not exist")
+def _load_video_model(model_id: str | None):
+    checkpoint = resolve_model_checkpoint(model_id)
+    if checkpoint is None:
+        raise VideoProcessingError("Selected model is unavailable to the video worker")
 
     try:
-        options = _inference_options(str(checkpoint))
+        model_path = str(checkpoint.resolve())
+        options = _inference_options(model_path)
     except ModelUnavailable as exc:
         raise VideoProcessingError(str(exc)) from exc
 
     try:
         from ultralytics import YOLO
 
-        return YOLO(str(checkpoint)), options
+        return YOLO(model_path), options
     except Exception as exc:
         raise VideoProcessingError("Configured model could not be loaded") from exc
 
@@ -72,7 +70,7 @@ def process_video_job(job_id: str) -> JobStatus | None:
     try:
         import cv2
 
-        model, inference_options = _load_video_model()
+        model, inference_options = _load_video_model(job.model_id)
         output_path.parent.mkdir(parents=True, exist_ok=True)
         capture = cv2.VideoCapture(str(input_path))
         if not capture.isOpened():
@@ -81,6 +79,12 @@ def process_video_job(job_id: str) -> JobStatus | None:
         fps = float(capture.get(cv2.CAP_PROP_FPS))
         if not math.isfinite(fps) or fps <= 0:
             fps = 30.0
+        reported_frame_count = float(capture.get(cv2.CAP_PROP_FRAME_COUNT))
+        frames_total = (
+            int(reported_frame_count)
+            if math.isfinite(reported_frame_count) and reported_frame_count > 0
+            else None
+        )
         frame_limit = math.ceil(fps * MAX_VIDEO_SECONDS)
 
         staged = tempfile.NamedTemporaryFile(
@@ -154,9 +158,23 @@ def process_video_job(job_id: str) -> JobStatus | None:
             cv2.line(annotated, (0, line_pixel), (width - 1, line_pixel), (131, 221, 201), 2)
             writer.write(annotated)
             frames_processed += 1
+            if frames_processed % 10 == 0:
+                update_job(
+                    job_id,
+                    "processing",
+                    frames_processed=frames_processed,
+                    frames_total=frames_total,
+                )
 
         if writer is None or frames_processed == 0:
             raise VideoProcessingError("Video contains no decodable frames")
+
+        update_job(
+            job_id,
+            "processing",
+            frames_processed=frames_processed,
+            frames_total=frames_total,
+        )
 
         writer.release()
         writer = None

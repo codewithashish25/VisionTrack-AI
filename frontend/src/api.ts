@@ -1,4 +1,4 @@
-import type { ExperimentRegistry, FrameDetections, JobStatus, VideoJobResult } from "./types";
+import type { ExperimentRegistry, FrameDetections, JobStatus, ModelRegistry, VideoJobResult } from "./types";
 
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) {
@@ -27,16 +27,18 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   return payload as T;
 }
 
-export async function detectImage(file: File): Promise<FrameDetections> {
+export async function detectImage(file: File, modelId: string): Promise<FrameDetections> {
   const body = new FormData();
   body.append("file", file);
+  body.append("model_id", modelId);
   return requestJson<FrameDetections>("/api/detect/image", { method: "POST", body });
 }
 
-export async function submitVideo(file: File, lineY: number): Promise<JobStatus> {
+export async function submitVideo(file: File, lineY: number, modelId: string): Promise<JobStatus> {
   const body = new FormData();
   body.append("file", file);
   body.append("line_y", String(lineY));
+  body.append("model_id", modelId);
   return requestJson<JobStatus>("/api/jobs/video", { method: "POST", body });
 }
 
@@ -54,4 +56,8 @@ export function getVideoUrl(path: string): string {
 
 export function getExperiments(): Promise<ExperimentRegistry> {
   return requestJson<ExperimentRegistry>("/api/experiments");
+}
+
+export function getModels(): Promise<ModelRegistry> {
+  return requestJson<ModelRegistry>("/api/models");
 }

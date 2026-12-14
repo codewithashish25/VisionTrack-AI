@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-14
 Current week: Not assessed
-Overall status: Amber — E1 is trained and evaluated; Dev A's integrated image/video application and experiment-results view are pushed. The generated-clip video workflow completed locally, but track crossings have not been validated on real moving-object footage. BDD100K/E2 and a project demo remain outstanding.
+Overall status: Amber — E1 is trained and evaluated; Dev A's integrated image/video application, experiment view, local model selection, and video progress reporting are pushed. The generated-clip workflow completed locally, but track crossings have not been validated on real moving-object footage. BDD100K/E2 and a project demo remain outstanding.
 
 ## Completed
 
@@ -13,6 +13,8 @@ Overall status: Amber — E1 is trained and evaluated; Dev A's integrated image/
 - [x] Dev A: video worker processes queued clips with YOLO and ByteTrack, writes annotated MP4 results, and reports frame, detection, track, class-count, and directional line-crossing metrics.
 - [x] Dev A: React Video Lab supports upload, job progress, a configurable horizontal count line, annotated playback, and metrics.
 - [x] Dev A: `/api/experiments` and Evaluation tab expose validated held-out and per-class metrics from report cards and the configured checkpoint sidecar.
+- [x] Dev A: `/api/models` discovers configured and local checkpoints; both image and video labs let users select an available model by safe ID. Video jobs persist the selected model for the worker.
+- [x] Dev A: video job status records processed and total frame counts; the Video Lab displays frame progress when the input reports a total.
 - [x] Dev A: verified the E1 checkpoint SHA-256 (`06cee94d685161658884d51e10eec3da13717f3378e1226179f5450f10ce028f`) and loaded it for local image inference.
 - [x] Dev A: generated four-frame MP4 completed the local upload → queue claim → worker → result metadata → video retrieval smoke workflow. It produced a valid video with zero detections; this did not validate real-object tracking or line crossings.
 - [x] Dev A: Python backend compilation and frontend production builds pass for the latest code.
@@ -34,7 +36,7 @@ Overall status: Amber — E1 is trained and evaluated; Dev A's integrated image/
 
 ## Current branches / PRs
 
-- Dev A: `codex/project-status-pr7-merged` is pushed through `200fd54` (`feat: discover experiment report cards`). The branch includes the video tracking and evaluation UI commit `7ce45d2`; a current PR state is not recorded here.
+- Dev A: `codex/project-status-pr7-merged` is pushed through `416868d` (`feat: report video processing progress`). Recent commits include local model selection (`fca6faf`) and experiment report discovery (`200fd54`); a current PR state is not recorded here.
 - Dev B: dataset and training scaffolding (PR #4), threshold/model-card handoff (PR #8), and E1 results (PR #10) are merged into the branch history.
 - Dev C: no separate branch or PR recorded.
 
