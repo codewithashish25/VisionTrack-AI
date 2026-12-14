@@ -235,7 +235,10 @@ export default function VideoLab() {
             )}
           </div>
 
-          {job && <p className="job-message" role="status">Job <code>{job.job_id}</code> · {job.status === "failed" ? job.error : statusLabel(job.status)}</p>}
+          {job && <p className="job-message" role="status">Job <code>{job.job_id}</code> · {job.status === "failed" ? job.error : statusLabel(job.status)}{job.status === "processing" && ` · ${job.frames_processed.toLocaleString()}${job.frames_total ? ` / ${job.frames_total.toLocaleString()} frames` : " frames"}`}</p>}
+          {job?.status === "processing" && job.frames_total !== null && job.frames_total > 0 && (
+            <progress className="video-progress" value={Math.min(job.frames_processed, job.frames_total)} max={job.frames_total} aria-label="Video processing progress" />
+          )}
           {error && <p className="error-message" role="alert">{error}</p>}
           {result && (
             <>

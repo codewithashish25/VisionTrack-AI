@@ -60,7 +60,9 @@ def _initialize_schema(path: Path) -> None:
                     completed_at TEXT,
                     error TEXT,
                     line_y REAL NOT NULL DEFAULT 0.5,
-                    model_id TEXT
+                    model_id TEXT,
+                    frames_processed INTEGER NOT NULL DEFAULT 0,
+                    frames_total INTEGER
                 )
                 """
             )
@@ -74,6 +76,12 @@ def _initialize_schema(path: Path) -> None:
                 )
             if "model_id" not in columns:
                 connection.execute("ALTER TABLE processing_jobs ADD COLUMN model_id TEXT")
+            if "frames_processed" not in columns:
+                connection.execute(
+                    "ALTER TABLE processing_jobs ADD COLUMN frames_processed INTEGER NOT NULL DEFAULT 0"
+                )
+            if "frames_total" not in columns:
+                connection.execute("ALTER TABLE processing_jobs ADD COLUMN frames_total INTEGER")
             connection.execute(
                 "CREATE INDEX IF NOT EXISTS idx_jobs_status_created "
                 "ON processing_jobs (status, created_at, job_id)"
@@ -133,7 +141,7 @@ def claim_next_job() -> JobStatus | None:
                 return None
             job_id = row["job_id"]
             connection.execute(
-                "UPDATE processing_jobs SET status = 'processing' "
+                "UPDATE processing_jobs SET status = 'processing', frames_processed = 0, frames_total = NULL "
                 "WHERE job_id = ? AND status = 'queued'",
                 (job_id,),
             )
@@ -148,6 +156,8 @@ def update_job(
     status: JobState,
     *,
     error: str | None = None,
+    frames_processed: int | None = None,
+    frames_total: int | None = None,
 ) -> JobStatus | None:
     """Move a job through its lifecycle, returning None when it is unknown."""
     with closing(_connect()) as connection:
@@ -165,9 +175,14 @@ def update_job(
                 completed_at = datetime.now(timezone.utc).isoformat()
             if status != "failed":
                 error = None
+            completed_frames = (
+                row["frames_processed"] if frames_processed is None else frames_processed
+            )
+            total_frames = row["frames_total"] if frames_total is None else frames_total
             connection.execute(
-                "UPDATE processing_jobs SET status = ?, completed_at = ?, error = ? WHERE job_id = ?",
-                (status, completed_at, error, job_id),
+                "UPDATE processing_jobs SET status = ?, completed_at = ?, error = ?, "
+                "frames_processed = ?, frames_total = ? WHERE job_id = ?",
+                (status, completed_at, error, completed_frames, total_frames, job_id),
             )
             row = connection.execute(
                 "SELECT * FROM processing_jobs WHERE job_id = ?", (job_id,)
@@ -223,7 +238,8 @@ def get_job(job_id: str) -> JobStatus | None:
     """Look up a job without returning input or output filesystem paths."""
     with closing(_connect()) as connection:
         row = connection.execute(
-            "SELECT job_id, job_type, status, created_at, completed_at, error, line_y, model_id "
+            "SELECT job_id, job_type, status, created_at, completed_at, error, line_y, model_id, "
+            "frames_processed, frames_total "
             "FROM processing_jobs WHERE job_id = ?",
             (job_id,),
         ).fetchone()

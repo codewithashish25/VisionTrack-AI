@@ -79,6 +79,12 @@ def process_video_job(job_id: str) -> JobStatus | None:
         fps = float(capture.get(cv2.CAP_PROP_FPS))
         if not math.isfinite(fps) or fps <= 0:
             fps = 30.0
+        reported_frame_count = float(capture.get(cv2.CAP_PROP_FRAME_COUNT))
+        frames_total = (
+            int(reported_frame_count)
+            if math.isfinite(reported_frame_count) and reported_frame_count > 0
+            else None
+        )
         frame_limit = math.ceil(fps * MAX_VIDEO_SECONDS)
 
         staged = tempfile.NamedTemporaryFile(
@@ -152,9 +158,23 @@ def process_video_job(job_id: str) -> JobStatus | None:
             cv2.line(annotated, (0, line_pixel), (width - 1, line_pixel), (131, 221, 201), 2)
             writer.write(annotated)
             frames_processed += 1
+            if frames_processed % 10 == 0:
+                update_job(
+                    job_id,
+                    "processing",
+                    frames_processed=frames_processed,
+                    frames_total=frames_total,
+                )
 
         if writer is None or frames_processed == 0:
             raise VideoProcessingError("Video contains no decodable frames")
+
+        update_job(
+            job_id,
+            "processing",
+            frames_processed=frames_processed,
+            frames_total=frames_total,
+        )
 
         writer.release()
         writer = None

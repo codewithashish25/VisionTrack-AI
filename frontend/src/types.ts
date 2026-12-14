@@ -21,6 +21,8 @@ export type JobStatus = {
   status: "queued" | "processing" | "completed" | "failed";
   model_id: string | null;
   line_y: number;
+  frames_processed: number;
+  frames_total: number | null;
   created_at: string;
   completed_at: string | null;
   error: string | null;

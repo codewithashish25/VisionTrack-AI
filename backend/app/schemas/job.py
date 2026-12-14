@@ -15,6 +15,8 @@ class JobStatus(BaseModel):
     status: Literal["queued", "processing", "completed", "failed"]
     model_id: str | None = None
     line_y: float = Field(default=0.5, ge=0.1, le=0.9)
+    frames_processed: int = Field(default=0, ge=0)
+    frames_total: int | None = Field(default=None, ge=0)
     created_at: datetime
     completed_at: datetime | None = None
     error: str | None = None
