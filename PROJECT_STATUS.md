@@ -25,13 +25,13 @@ Overall status: Amber — E1 is trained and evaluated; Dev A's integrated image/
 
 - [ ] Dev A: validate line-crossing counts and end-to-end UI behavior on a representative real video with detected moving objects.
 - [ ] Dev A: have another team member follow the setup instructions from a clean environment and record any issues.
-- [ ] Dev B: register/download BDD100K, audit real labels, verify mappings, and complete the E2 road-scene training run and report.
+- [x] Dev B: BDD100K downloaded from the official server (no registration needed), all 80,000 train/val labels audited, mapping verified visually (DEC-009); drive-grouped val hold-out (DEC-010); E2 config, Colab notebook and E1-vs-E2 cross-evaluation ready and tested on real BDD100K data on CPU.
+- [ ] Dev B: run `notebooks/04_e2_bdd100k.ipynb` on a Colab GPU, then commit the E2 run record, report and E1-vs-E2 comparison.
 - [ ] Team: record a project demo with image inference and real video tracking. No demo artifact is recorded yet.
 - [ ] Dev C: confirm any remaining independent work; no separate Dev C branch/PR is recorded here. Dev A's current branch contains the integrated video worker and UI.
 
 ## Decisions required
 
-- Confirm BDD100K access details and verify its class mappings after download.
 - DEC-003: decide BDD100K `rider` handling before any E4 mixed training.
 
 ## Current branches / PRs
