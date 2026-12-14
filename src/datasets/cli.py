@@ -61,7 +61,7 @@ def cmd_prepare(a: argparse.Namespace) -> None:
 
 
 def cmd_split(a: argparse.Namespace) -> None:
-    n_keep, n_hold = split_prepared(a.prepared, a.keep_out, a.holdout_out, a.holdout_fraction, a.seed)
+    n_keep, n_hold = split_prepared(a.prepared, a.keep_out, a.holdout_out, a.holdout_fraction, a.seed, a.group_by)
     print(f"keep: {n_keep} images -> {a.keep_out}\nholdout: {n_hold} images -> {a.holdout_out}")
 
 
@@ -112,6 +112,8 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("--seed", type=int, default=42)
     s.add_argument("--keep-out", required=True)
     s.add_argument("--holdout-out", required=True)
+    s.add_argument("--group-by", choices=("image", "bdd100k_drive"), default="image",
+                   help="keep images of one group on the same side (bdd100k_drive for BDD100K)")
     s.set_defaults(func=cmd_split)
 
     s = sub.add_parser("export-yolo", help="build an Ultralytics dataset folder + data.yaml")

@@ -145,3 +145,56 @@ def test_end_to_end_export(coco_files, taxonomy, tmp_path):
 
     with pytest.raises(LeakageError):
         export_yolo({"train": tmp_path / "tr", "val": prep}, tmp_path / "leak", taxonomy)
+
+
+# --- BDD100K 2018 per-image layout + drive-grouped hold-out (added 2026-12-14) ---
+
+def test_bdd_2018_per_image_folder(tmp_path, taxonomy):
+    import json as _json
+    from PIL import Image as _Image
+
+    labels, images = tmp_path / "labels", tmp_path / "images"
+    labels.mkdir(), images.mkdir()
+    _Image.new("RGB", (128, 72), "gray").save(images / "aaaa1111-bbbb2222.jpg")
+    (labels / "aaaa1111-bbbb2222.json").write_text(_json.dumps({
+        "name": "aaaa1111-bbbb2222",
+        "attributes": {"weather": "clear"},
+        "frames": [{"timestamp": 10000, "objects": [
+            {"category": "person", "id": 0, "box2d": {"x1": 10, "y1": 10, "x2": 19, "y2": 29}},
+            {"category": "bike", "id": 1, "box2d": {"x1": 30, "y1": 10, "x2": 39, "y2": 29}},
+            {"category": "motor", "id": 2, "box2d": {"x1": 50, "y1": 10, "x2": 59, "y2": 29}},
+            {"category": "rider", "id": 3, "box2d": {"x1": 70, "y1": 10, "x2": 79, "y2": 29}},
+            {"category": "lane/single white", "id": 4, "poly2d": [[0, 0, "L"]]},
+        ]}],
+    }))
+    raw, no_box = load_bdd100k(labels)
+    assert no_box == 1 and raw[0].file_name == "aaaa1111-bbbb2222.jpg"
+    recs, stats = build_records(raw, taxonomy, PrepareOptions("bdd100k", "val", images))
+    names = sorted(a.class_name for a in recs[0].annotations)
+    assert names == ["bicycle", "motorcycle", "person"]
+    assert stats.excluded_labels == {"rider": 1}
+
+
+def _rec(image_id):
+    from src.datasets.canonical import CanonicalImage
+    return CanonicalImage(image_id, image_id.split(":")[1] + ".jpg", "bdd100k", "train", 10, 10, [])
+
+
+def test_drive_grouped_holdout_keeps_drives_together():
+    recs = [_rec(f"bdd100k:drive{d:03d}-clip{c}") for d in range(60) for c in range(d % 4 + 1)]
+    keep, hold = split_records(recs, 0.2, seed=3, group_by="bdd100k_drive")
+    def drives(rs):
+        return {r.image_id.split(":")[1].split("-")[0] for r in rs}
+    assert drives(keep).isdisjoint(drives(hold))
+    assert len(keep) + len(hold) == len(recs)
+    assert abs(len(hold) - 0.2 * len(recs)) <= 4  # within one drive of the target
+
+
+def test_image_grouping_matches_previous_split():
+    import random as _random
+    recs = [_rec(f"coco:{i}") for i in range(50)]
+    ordered = sorted(recs, key=lambda r: r.image_id)
+    _random.Random(9).shuffle(ordered)
+    old_hold = sorted(r.image_id for r in ordered[:10])  # the pre-grouping algorithm
+    _, hold = split_records(recs, 0.2, seed=9)
+    assert [r.image_id for r in hold] == old_hold
