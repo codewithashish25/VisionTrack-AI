@@ -385,18 +385,23 @@ assumptions.
 
 `GET /api/jobs/{job_id}` returns the public `JobStatus` schema: `job_id`,
 `job_type` (`video`), `status` (`queued`, `processing`, `completed`, or
-`failed`), `created_at`, optional `completed_at`, and optional safe
-`error`. Unknown IDs return 404. The SQLite-backed job service exposes
+`failed`), optional `model_id`, normalized `line_y`, `frames_processed`,
+optional `frames_total`, `created_at`, optional `completed_at`, and
+optional safe `error`. Unknown IDs return 404. Video jobs require an
+available checkpoint; an unknown model ID is rejected at submission. The
+SQLite-backed job service exposes
 `create_job` and `update_job` for the video-job producer/worker. Local
 input and output paths stay internal and are never included in the status
 response.
 
 `POST /api/jobs/video` accepts a multipart `file` upload with an AVI, MKV,
 MOV, MP4, MPEG, MPG, or WebM filename, up to 500 MiB. A successful upload
-returns HTTP 202 and the queued `JobStatus`. An optional `line_y` form field
-selects the horizontal counting line as a normalized frame-height fraction
-from 0.1 through 0.9 (default 0.5). The setting is stored with the queued
-job and returned in its status. The input is atomically placed
+returns HTTP 202 and the queued `JobStatus`. An optional `model_id` selects
+a checkpoint from the local registry; when omitted, the configured default
+is selected. An optional `line_y` form field selects the horizontal counting
+line as a normalized frame-height fraction from 0.1 through 0.9 (default
+0.5). Both settings are stored with the queued job and returned in its
+status. The input is atomically placed
 at `artifacts/incoming/{job_id}/input.{extension}`; set
 `VISIONTRACK_VIDEO_DIR` to change the storage root. The worker claims jobs
 with the atomic `claim_next_job()` service helper and resolves the input
@@ -406,7 +411,10 @@ extension and byte limit; the worker must decode each video and fail the job
 with a safe error if its contents are invalid. Separate API and worker
 processes must share the same job database and video storage mount.
 
-For completed jobs, Dev C writes a non-empty annotated MP4 to
+While processing, the worker updates `frames_processed` every ten decoded
+frames and on completion. `frames_total` is included when the video
+container reports a positive frame count; it may be absent for videos
+without a reliable count. For completed jobs, the worker writes a non-empty annotated MP4 to
 `artifacts/exports/{job_id}/annotated.mp4` (override the root with
 `VISIONTRACK_OUTPUT_DIR`). The worker accepts videos up to five minutes and
 does not preserve source audio. It then calls

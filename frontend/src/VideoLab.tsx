@@ -41,6 +41,7 @@ export default function VideoLab() {
   const [selectedModelId, setSelectedModelId] = useState("");
   const [modelsLoading, setModelsLoading] = useState(true);
   const jobId = job?.job_id;
+  const busy = submitting || job?.status === "queued" || job?.status === "processing";
 
   useEffect(() => {
     let active = true;
@@ -104,7 +105,7 @@ export default function VideoLab() {
   }, [jobId]);
 
   function chooseFile(candidate?: File) {
-    if (!candidate) return;
+    if (!candidate || busy) return;
     setError(null);
     setJob(null);
     setResult(null);
@@ -147,8 +148,6 @@ export default function VideoLab() {
     if (inputRef.current) inputRef.current.value = "";
   }
 
-  const busy = submitting || job?.status === "queued" || job?.status === "processing";
-
   return (
     <>
       <section className="intro video-intro">
@@ -174,6 +173,7 @@ export default function VideoLab() {
               ref={inputRef}
               className="visually-hidden"
               type="file"
+              disabled={Boolean(busy)}
               accept=".avi,.mkv,.mov,.mp4,.mpeg,.mpg,.webm,video/*"
               aria-label="Choose a video"
               onChange={(event) => chooseFile(event.currentTarget.files?.[0])}
@@ -181,10 +181,11 @@ export default function VideoLab() {
             <button
               className={`dropzone${dragging ? " is-dragging" : ""}`}
               type="button"
+              disabled={Boolean(busy)}
               onClick={() => inputRef.current?.click()}
               onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
               onDragLeave={() => setDragging(false)}
-              onDrop={(event) => { event.preventDefault(); setDragging(false); chooseFile(event.dataTransfer.files[0]); }}
+              onDrop={(event) => { event.preventDefault(); setDragging(false); if (!busy) chooseFile(event.dataTransfer.files[0]); }}
             >
               <span className="upload-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" strokeWidth="1.5" /><path d="m10 9 5 3-5 3V9Z" fill="currentColor" /></svg>
@@ -198,7 +199,7 @@ export default function VideoLab() {
               <div className="file-card">
                 <span className="file-thumbnail">VID</span>
                 <span className="file-copy"><strong>{file.name}</strong><small>{formatBytes(file.size)}</small></span>
-                <button className="icon-button" type="button" onClick={clearVideo} aria-label="Remove video">×</button>
+                <button className="icon-button" type="button" onClick={clearVideo} disabled={Boolean(busy)} aria-label="Remove video">×</button>
               </div>
             )}
 

@@ -45,8 +45,9 @@ h1 em { color: var(--mint); font-style: normal; }
 .panel-heading h2 { margin: 7px 0 0; font-size: 16px; font-weight: 550; letter-spacing: -.02em; }
 .step-badge { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 50%; color: #6d828b; font: 9px var(--mono); }
 .dropzone { width: 100%; min-height: 204px; padding: 20px 13px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; cursor: pointer; border: 1px dashed rgba(149,190,195,.32); border-radius: 8px; background: rgba(5,16,23,.46); transition: border-color .2s, background .2s, transform .2s; }
-.dropzone:hover, .dropzone.is-dragging { border-color: var(--mint); background: rgba(131,221,201,.06); }
+.dropzone:not(:disabled):hover, .dropzone.is-dragging { border-color: var(--mint); background: rgba(131,221,201,.06); }
 .dropzone.is-dragging { transform: scale(1.01); }
+.dropzone:disabled { cursor: not-allowed; opacity: .65; }
 .upload-icon { display: grid; place-items: center; width: 42px; height: 42px; margin-bottom: 3px; border-radius: 50%; color: var(--mint); background: rgba(131,221,201,.09); }
 .upload-icon svg { width: 21px; height: 21px; }
 .dropzone strong { font-size: 12px; font-weight: 550; }
@@ -67,6 +68,7 @@ h1 em { color: var(--mint); font-style: normal; }
 .file-copy small { color: var(--muted); font: 9px var(--mono); }
 .icon-button { width: 25px; height: 25px; border: 0; background: transparent; color: #7c9098; font-size: 19px; cursor: pointer; }
 .icon-button:hover { color: white; }
+.icon-button:disabled { cursor: not-allowed; opacity: .4; }
 .analyze-button { display: flex; align-items: center; justify-content: center; gap: 11px; width: 100%; min-height: 45px; margin-top: 14px; border: 0; border-radius: 6px; background: var(--mint); color: #08201e; cursor: pointer; font: 500 9px var(--mono); letter-spacing: .11em; transition: background .2s, transform .2s; }
 .analyze-button:not(:disabled):hover { transform: translateY(-1px); background: #a0efdd; }
 .analyze-button:disabled { cursor: not-allowed; opacity: .43; }

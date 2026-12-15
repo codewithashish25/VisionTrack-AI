@@ -23,7 +23,7 @@ python -m pip install -r requirements-backend.txt
 uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-The API starts without a configured checkpoint. Model discovery can still find local checkpoints under `artifacts/checkpoints/` or the directory configured by `VISIONTRACK_MODEL_DIR`. If no checkpoint is discoverable, `/api/health`, `/api/models`, `POST /api/jobs/video`, and `/api/jobs/{job_id}` are available, while image inference returns HTTP 503. Video submissions require a selected model and accept multipart `file` uploads up to 500 MiB to create queued jobs; see [backend setup and API notes](backend/README.md) for the worker interface. To enable image inference, configure the checkpoint before starting Uvicorn:
+The API starts without a configured checkpoint. Model discovery can still find local checkpoints under `artifacts/checkpoints/` or the directory configured by `VISIONTRACK_MODEL_DIR`. If no checkpoint is discoverable, `/api/health` and `/api/models` remain available, while image inference returns HTTP 503 and video submission returns HTTP 422 until a model is available. Video submissions require a selected model and accept multipart `file` uploads up to 500 MiB to create queued jobs; see [backend setup and API notes](backend/README.md) for the worker interface. To enable image and video inference, configure the checkpoint before starting Uvicorn:
 
 ```powershell
 $env:VISIONTRACK_MODEL_PATH = "C:\path\to\best.pt"

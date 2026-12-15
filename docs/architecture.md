@@ -656,23 +656,27 @@ latency comparison.
                                       processing metrics
   -----------------------------------------------------------------------
 
-### 9.2 Backend API (proposed)
+### 9.2 Backend API (implemented and planned)
 
-  Method   Endpoint                      Purpose
-  -------- ----------------------------- ---------------------------------------
-  GET      `/api/health`                 Health check
-  GET      `/api/models`                 List available model checkpoints
-  POST     `/api/detect/image`           Run image detection
-  POST     `/api/jobs/video`             Create video-processing job
-  GET      `/api/jobs/{job_id}`          Check job status
-  GET      `/api/jobs/{job_id}/result`   Retrieve job result metadata
-  GET      `/api/datasets`               List dataset manifests
-  GET      `/api/experiments`            List experiment runs
-  GET      `/api/experiments/{run_id}`   Get run details and metrics
-  POST     `/api/track/video`            Run detection and tracking on a video
+  Method   Endpoint                               Purpose
+  -------- -------------------------------------- ---------------------------------------
+  GET      `/api/health`                          Health check
+  GET      `/api/models`                          List configured and discovered checkpoints
+  POST     `/api/detect/image`                    Run image detection with an optional `model_id`
+  POST     `/api/jobs/video`                      Queue video detection and tracking
+  GET      `/api/jobs/{job_id}`                   Read job status and frame progress
+  GET      `/api/jobs/{job_id}/result`            Retrieve completed metrics and video URL
+  GET      `/api/jobs/{job_id}/result/video`      Stream the annotated MP4
+  GET      `/api/experiments`                     List validated experiment report cards
 
-The endpoint list is a design proposal. Implement only the endpoints
-needed for each development milestone.
+`GET /api/datasets`, `GET /api/experiments/{run_id}`, and
+`POST /api/track/video` remain proposed; they are not part of the current
+backend contract. Model and job responses expose safe IDs and metadata,
+not local checkpoint or storage paths. Video jobs persist the selected
+`model_id` and normalized horizontal count-line position (`line_y`); job
+status includes `frames_processed` and optional `frames_total` for UI
+progress. The implementation guide and backend README document upload
+limits, result metrics, and status codes.
 
 ### 9.3 Processing model
 
