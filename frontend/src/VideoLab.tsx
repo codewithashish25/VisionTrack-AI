@@ -5,6 +5,50 @@ import type { JobStatus, ModelInfo, VideoJobResult } from "./types";
 
 const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
 const VIDEO_NAME = /\.(avi|mkv|mov|mp4|mpeg|mpg|webm)$/i;
+const SAVED_JOB_KEY = "visiontrack.activeVideoJob";
+
+function restoreActiveJob(): JobStatus | null {
+  try {
+    const stored: unknown = JSON.parse(window.localStorage.getItem(SAVED_JOB_KEY) ?? "null");
+    if (typeof stored !== "object" || stored === null) return null;
+    const value = stored as Partial<JobStatus>;
+    const jobId = value.job_id;
+    const status = value.status;
+    const createdAt = value.created_at;
+    const processedFrames = value.frames_processed;
+    const totalFrames = value.frames_total;
+    if (typeof jobId !== "string" || !/^[0-9a-f]{32}$/i.test(jobId)
+      || value.job_type !== "video"
+      || (status !== "queued" && status !== "processing")
+      || typeof createdAt !== "string") return null;
+    return {
+      job_id: jobId,
+      job_type: "video",
+      status,
+      model_id: typeof value.model_id === "string" ? value.model_id : null,
+      line_y: typeof value.line_y === "number" ? value.line_y : 0.5,
+      frames_processed: typeof processedFrames === "number" && Number.isInteger(processedFrames) && processedFrames >= 0 ? processedFrames : 0,
+      frames_total: typeof totalFrames === "number" && Number.isInteger(totalFrames) && totalFrames >= 0 ? totalFrames : null,
+      created_at: createdAt,
+      completed_at: null,
+      error: null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function persistActiveJob(job: JobStatus | null) {
+  try {
+    if (job && (job.status === "queued" || job.status === "processing")) {
+      window.localStorage.setItem(SAVED_JOB_KEY, JSON.stringify(job));
+    } else {
+      window.localStorage.removeItem(SAVED_JOB_KEY);
+    }
+  } catch {
+    // Browser storage can be disabled; live job polling still works for this session.
+  }
+}
 
 function getErrorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) return "Something went wrong while processing this video.";
@@ -31,7 +75,7 @@ export default function VideoLab() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [job, setJob] = useState<JobStatus | null>(null);
+  const [job, setJob] = useState<JobStatus | null>(() => restoreActiveJob());
   const [result, setResult] = useState<VideoJobResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -74,26 +118,41 @@ export default function VideoLab() {
     if (!activeJobId) return;
     let active = true;
     let timer = 0;
+    let consecutiveFailures = 0;
 
     async function poll() {
       try {
         const latest = await getJobStatus(activeJobId);
         if (!active) return;
         setJob(latest);
+        persistActiveJob(latest);
         if (latest.status === "failed") {
           setError(latest.error || "Video processing failed.");
           return;
         }
         if (latest.status === "completed") {
           const completedResult = await getJobResult(activeJobId);
-          if (active) setResult(completedResult);
+          if (active) {
+            consecutiveFailures = 0;
+            setError(null);
+            setResult(completedResult);
+          }
           return;
         }
+        consecutiveFailures = 0;
+        setError(null);
         timer = window.setTimeout(poll, 1500);
       } catch (pollError) {
         if (!active) return;
-        setError(getErrorMessage(pollError));
-        timer = window.setTimeout(poll, 2500);
+        consecutiveFailures += 1;
+        const transient = pollError instanceof ApiError
+          && (pollError.status === 0 || pollError.status >= 500);
+        if (!transient || consecutiveFailures >= 6) {
+          if (pollError instanceof ApiError && pollError.status === 404) persistActiveJob(null);
+          setError(getErrorMessage(pollError));
+          return;
+        }
+        timer = window.setTimeout(poll, Math.min(10000, 1000 * 2 ** (consecutiveFailures - 1)));
       }
     }
 
@@ -106,6 +165,7 @@ export default function VideoLab() {
 
   function chooseFile(candidate?: File) {
     if (!candidate || busy) return;
+    persistActiveJob(null);
     setError(null);
     setJob(null);
     setResult(null);
@@ -132,7 +192,9 @@ export default function VideoLab() {
     setJob(null);
     setResult(null);
     try {
-      setJob(await submitVideo(file, lineY, selectedModelId));
+      const submittedJob = await submitVideo(file, lineY, selectedModelId);
+      persistActiveJob(submittedJob);
+      setJob(submittedJob);
     } catch (submitError) {
       setError(getErrorMessage(submitError));
     } finally {
@@ -141,6 +203,7 @@ export default function VideoLab() {
   }
 
   function clearVideo() {
+    persistActiveJob(null);
     setFile(null);
     setJob(null);
     setResult(null);

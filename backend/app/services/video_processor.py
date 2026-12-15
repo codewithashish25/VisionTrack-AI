@@ -4,6 +4,7 @@ import logging
 import math
 import os
 import tempfile
+from collections import deque
 from pathlib import Path
 
 from backend.app.schemas.job import JobStatus, VideoJobMetrics
@@ -14,6 +15,14 @@ from backend.app.services.video_storage import video_input_path, video_output_pa
 
 logger = logging.getLogger(__name__)
 MAX_VIDEO_SECONDS = 300
+TRACK_COLORS = (
+    (131, 221, 201),
+    (255, 168, 211),
+    (120, 208, 255),
+    (255, 200, 130),
+    (154, 159, 255),
+    (136, 233, 198),
+)
 
 
 class VideoProcessingError(RuntimeError):
@@ -99,6 +108,7 @@ def process_video_job(job_id: str) -> JobStatus | None:
         frames_processed = 0
         detections_count = 0
         track_ids: set[int] = set()
+        track_history: dict[int, deque[tuple[int, int]]] = {}
         previous_line_sides: dict[int, bool] = {}
         line_crossings_up = 0
         line_crossings_down = 0
@@ -129,6 +139,7 @@ def process_video_job(job_id: str) -> JobStatus | None:
             result = results[0] if results else None
             annotated = result.plot() if result is not None else frame
             boxes = result.boxes if result is not None else None
+            active_track_ids: set[int] = set()
             if boxes is not None:
                 detections_count += len(boxes)
                 class_ids = [int(value) for value in boxes.cls.int().cpu().tolist()]
@@ -143,9 +154,17 @@ def process_video_job(job_id: str) -> JobStatus | None:
                 if identifiers is not None:
                     current_ids = [int(value) for value in identifiers.int().cpu().tolist()]
                     track_ids.update(current_ids)
+                    active_track_ids.update(current_ids)
                     coordinates = boxes.xyxy.cpu().tolist()
                     line_pixel = int(round(job.line_y * height))
                     for track_id, (x1, y1, x2, y2) in zip(current_ids, coordinates):
+                        center = (int(round((x1 + x2) / 2)), int(round((y1 + y2) / 2)))
+                        trail = track_history.setdefault(track_id, deque(maxlen=30))
+                        trail.append(center)
+                        color = TRACK_COLORS[track_id % len(TRACK_COLORS)]
+                        for start, end in zip(trail, list(trail)[1:]):
+                            cv2.line(annotated, start, end, color, 2, cv2.LINE_AA)
+
                         is_below = (y1 + y2) / 2 >= line_pixel
                         previous_side = previous_line_sides.get(track_id)
                         if previous_side is not None and previous_side != is_below:
@@ -154,6 +173,8 @@ def process_video_job(job_id: str) -> JobStatus | None:
                             else:
                                 line_crossings_up += 1
                         previous_line_sides[track_id] = is_below
+            for stale_track_id in track_history.keys() - active_track_ids:
+                del track_history[stale_track_id]
             line_pixel = int(round(job.line_y * height))
             cv2.line(annotated, (0, line_pixel), (width - 1, line_pixel), (131, 221, 201), 2)
             writer.write(annotated)
