@@ -148,8 +148,13 @@ export default function VideoLab() {
         const transient = pollError instanceof ApiError
           && (pollError.status === 0 || pollError.status >= 500);
         if (!transient || consecutiveFailures >= 6) {
-          if (pollError instanceof ApiError && pollError.status === 404) persistActiveJob(null);
-          setError(getErrorMessage(pollError));
+          const jobMissing = pollError instanceof ApiError && pollError.status === 404;
+          if (jobMissing) persistActiveJob(null);
+          setJob(null);
+          const recoveryHint = !jobMissing && transient
+            ? " The server job may still be running; refresh to resume tracking."
+            : "";
+          setError(`${getErrorMessage(pollError)}${recoveryHint}`);
           return;
         }
         timer = window.setTimeout(poll, Math.min(10000, 1000 * 2 ** (consecutiveFailures - 1)));
