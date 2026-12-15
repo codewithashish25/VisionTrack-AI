@@ -74,6 +74,7 @@ export default function VideoLab() {
     if (!activeJobId) return;
     let active = true;
     let timer = 0;
+    let consecutiveFailures = 0;
 
     async function poll() {
       try {
@@ -86,14 +87,26 @@ export default function VideoLab() {
         }
         if (latest.status === "completed") {
           const completedResult = await getJobResult(activeJobId);
-          if (active) setResult(completedResult);
+          if (active) {
+            consecutiveFailures = 0;
+            setError(null);
+            setResult(completedResult);
+          }
           return;
         }
+        consecutiveFailures = 0;
+        setError(null);
         timer = window.setTimeout(poll, 1500);
       } catch (pollError) {
         if (!active) return;
-        setError(getErrorMessage(pollError));
-        timer = window.setTimeout(poll, 2500);
+        consecutiveFailures += 1;
+        const transient = pollError instanceof ApiError
+          && (pollError.status === 0 || pollError.status >= 500);
+        if (!transient || consecutiveFailures >= 6) {
+          setError(getErrorMessage(pollError));
+          return;
+        }
+        timer = window.setTimeout(poll, Math.min(10000, 1000 * 2 ** (consecutiveFailures - 1)));
       }
     }
 
