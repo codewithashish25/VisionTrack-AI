@@ -59,4 +59,5 @@ def download_job_video(job_id: str) -> FileResponse:
         output_path,
         media_type="video/mp4",
         filename=f"{job_id}.mp4",
+        content_disposition_type="inline",
     )
