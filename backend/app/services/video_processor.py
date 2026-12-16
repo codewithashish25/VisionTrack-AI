@@ -15,6 +15,7 @@ from backend.app.services.video_storage import video_input_path, video_output_pa
 
 logger = logging.getLogger(__name__)
 MAX_VIDEO_SECONDS = 300
+LINE_CROSSING_HYSTERESIS = 0.01
 TRACK_COLORS = (
     (131, 221, 201),
     (255, 168, 211),
@@ -109,7 +110,7 @@ def process_video_job(job_id: str) -> JobStatus | None:
         detections_count = 0
         track_ids: set[int] = set()
         track_history: dict[int, deque[tuple[int, int]]] = {}
-        previous_line_sides: dict[int, bool] = {}
+        previous_line_sides: dict[int, int] = {}
         line_crossings_up = 0
         line_crossings_down = 0
         class_counts: dict[str, int] = {}
@@ -157,6 +158,7 @@ def process_video_job(job_id: str) -> JobStatus | None:
                     active_track_ids.update(current_ids)
                     coordinates = boxes.xyxy.cpu().tolist()
                     line_pixel = int(round(job.line_y * height))
+                    line_margin = max(2, int(round(height * LINE_CROSSING_HYSTERESIS)))
                     for track_id, (x1, y1, x2, y2) in zip(current_ids, coordinates):
                         center = (int(round((x1 + x2) / 2)), int(round((y1 + y2) / 2)))
                         trail = track_history.setdefault(track_id, deque(maxlen=30))
@@ -165,14 +167,21 @@ def process_video_job(job_id: str) -> JobStatus | None:
                         for start, end in zip(trail, list(trail)[1:]):
                             cv2.line(annotated, start, end, color, 2, cv2.LINE_AA)
 
-                        is_below = (y1 + y2) / 2 >= line_pixel
+                        center_y = (y1 + y2) / 2
+                        if center_y <= line_pixel - line_margin:
+                            current_side = -1
+                        elif center_y >= line_pixel + line_margin:
+                            current_side = 1
+                        else:
+                            current_side = 0
                         previous_side = previous_line_sides.get(track_id)
-                        if previous_side is not None and previous_side != is_below:
-                            if is_below:
-                                line_crossings_down += 1
-                            else:
-                                line_crossings_up += 1
-                        previous_line_sides[track_id] = is_below
+                        if current_side != 0:
+                            if previous_side is not None and previous_side != current_side:
+                                if current_side > 0:
+                                    line_crossings_down += 1
+                                else:
+                                    line_crossings_up += 1
+                            previous_line_sides[track_id] = current_side
             for stale_track_id in track_history.keys() - active_track_ids:
                 del track_history[stale_track_id]
             line_pixel = int(round(job.line_y * height))

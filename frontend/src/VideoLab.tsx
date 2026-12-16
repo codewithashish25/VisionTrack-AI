@@ -148,8 +148,13 @@ export default function VideoLab() {
         const transient = pollError instanceof ApiError
           && (pollError.status === 0 || pollError.status >= 500);
         if (!transient || consecutiveFailures >= 6) {
-          if (pollError instanceof ApiError && pollError.status === 404) persistActiveJob(null);
-          setError(getErrorMessage(pollError));
+          const jobMissing = pollError instanceof ApiError && pollError.status === 404;
+          if (jobMissing) persistActiveJob(null);
+          setJob(null);
+          const recoveryHint = !jobMissing && transient
+            ? " The server job may still be running; refresh to resume tracking."
+            : "";
+          setError(`${getErrorMessage(pollError)}${recoveryHint}`);
           return;
         }
         timer = window.setTimeout(poll, Math.min(10000, 1000 * 2 ** (consecutiveFailures - 1)));
@@ -312,6 +317,7 @@ export default function VideoLab() {
                 <div><span>TRACK IDS</span><strong>{result.metrics.unique_tracks.toLocaleString()}</strong></div>
                 <div><span>CROSSED DOWN</span><strong>{result.metrics.line_crossings_down.toLocaleString()}</strong></div>
                 <div><span>CROSSED UP</span><strong>{result.metrics.line_crossings_up.toLocaleString()}</strong></div>
+                <div><span>COUNT LINE</span><strong>{Math.round((job?.line_y ?? lineY) * 100)}%</strong></div>
               </div>
               {Object.keys(result.metrics.class_counts).length > 0 && (
                 <div className="video-class-counts" aria-label="Detections by class">
