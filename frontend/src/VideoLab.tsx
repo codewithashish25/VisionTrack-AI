@@ -317,6 +317,7 @@ export default function VideoLab() {
                 <div><span>TRACK IDS</span><strong>{result.metrics.unique_tracks.toLocaleString()}</strong></div>
                 <div><span>CROSSED DOWN</span><strong>{result.metrics.line_crossings_down.toLocaleString()}</strong></div>
                 <div><span>CROSSED UP</span><strong>{result.metrics.line_crossings_up.toLocaleString()}</strong></div>
+                <div><span>COUNT LINE</span><strong>{Math.round((job?.line_y ?? lineY) * 100)}%</strong></div>
               </div>
               {Object.keys(result.metrics.class_counts).length > 0 && (
                 <div className="video-class-counts" aria-label="Detections by class">
