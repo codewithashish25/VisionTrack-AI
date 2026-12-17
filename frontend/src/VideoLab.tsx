@@ -313,6 +313,7 @@ export default function VideoLab() {
           {error && <p className="error-message" role="alert">{error}</p>}
           {result && (
             <>
+              <p className="video-model-used">MODEL <code>{job?.model_id ?? "Unknown"}</code></p>
               <div className="video-metrics" aria-label="Video metrics">
                 <div><span>FRAMES</span><strong>{result.metrics.frames_processed.toLocaleString()}</strong></div>
                 <div><span>DETECTIONS</span><strong>{result.metrics.detections_count.toLocaleString()}</strong></div>
