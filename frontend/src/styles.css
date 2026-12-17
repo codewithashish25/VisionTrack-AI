@@ -127,6 +127,8 @@ h1 em { color: var(--mint); font-style: normal; }
 .video-progress::-webkit-progress-bar { border-radius: 4px; background: rgba(131,221,201,.12); }
 .video-progress::-webkit-progress-value { border-radius: 4px; background: var(--mint); }
 .video-progress::-moz-progress-bar { border-radius: 4px; background: var(--mint); }
+.video-model-used { margin: 14px 0 -6px; color: #6e858c; font: 8px var(--mono); letter-spacing: .1em; }
+.video-model-used code { margin-left: 6px; color: #b5c7c8; font: 9px var(--mono); letter-spacing: 0; overflow-wrap: anywhere; }
 .error-message { margin: 14px 0 0; color: #ffb2ac; font-size: 11px; line-height: 1.5; }
 .video-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 10px; margin-top: 18px; padding-top: 15px; border-top: 1px solid var(--line); }
 .video-metrics div { display: flex; flex-direction: column; gap: 6px; }
