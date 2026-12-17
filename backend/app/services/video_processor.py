@@ -16,6 +16,7 @@ from backend.app.services.video_storage import video_input_path, video_output_pa
 logger = logging.getLogger(__name__)
 MAX_VIDEO_SECONDS = 300
 LINE_CROSSING_HYSTERESIS = 0.01
+COUNT_LINE_COLOR = (0, 235, 255)
 TRACK_COLORS = (
     (131, 221, 201),
     (255, 168, 211),
@@ -185,7 +186,17 @@ def process_video_job(job_id: str) -> JobStatus | None:
             for stale_track_id in track_history.keys() - active_track_ids:
                 del track_history[stale_track_id]
             line_pixel = int(round(job.line_y * height))
-            cv2.line(annotated, (0, line_pixel), (width - 1, line_pixel), (131, 221, 201), 2)
+            cv2.line(annotated, (0, line_pixel), (width - 1, line_pixel), COUNT_LINE_COLOR, 2)
+            cv2.putText(
+                annotated,
+                f"COUNT LINE {round(job.line_y * 100)}%",
+                (8, max(18, line_pixel - 8)),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.5,
+                COUNT_LINE_COLOR,
+                1,
+                cv2.LINE_AA,
+            )
             writer.write(annotated)
             frames_processed += 1
             if frames_processed % 10 == 0:
