@@ -19,7 +19,7 @@ function restoreActiveJob(): JobStatus | null {
     const totalFrames = value.frames_total;
     if (typeof jobId !== "string" || !/^[0-9a-f]{32}$/i.test(jobId)
       || value.job_type !== "video"
-      || (status !== "queued" && status !== "processing")
+      || (status !== "queued" && status !== "processing" && status !== "completed")
       || typeof createdAt !== "string") return null;
     return {
       job_id: jobId,
@@ -38,9 +38,9 @@ function restoreActiveJob(): JobStatus | null {
   }
 }
 
-function persistActiveJob(job: JobStatus | null) {
+function persistRecoverableJob(job: JobStatus | null) {
   try {
-    if (job && (job.status === "queued" || job.status === "processing")) {
+    if (job && job.status !== "failed") {
       window.localStorage.setItem(SAVED_JOB_KEY, JSON.stringify(job));
     } else {
       window.localStorage.removeItem(SAVED_JOB_KEY);
@@ -85,7 +85,8 @@ export default function VideoLab() {
   const [selectedModelId, setSelectedModelId] = useState("");
   const [modelsLoading, setModelsLoading] = useState(true);
   const jobId = job?.job_id;
-  const busy = submitting || job?.status === "queued" || job?.status === "processing";
+  const busy = submitting || job?.status === "queued" || job?.status === "processing"
+    || (job?.status === "completed" && !result);
 
   useEffect(() => {
     let active = true;
@@ -125,7 +126,7 @@ export default function VideoLab() {
         const latest = await getJobStatus(activeJobId);
         if (!active) return;
         setJob(latest);
-        persistActiveJob(latest);
+        persistRecoverableJob(latest);
         if (latest.status === "failed") {
           setError(latest.error || "Video processing failed.");
           return;
@@ -134,6 +135,7 @@ export default function VideoLab() {
           const completedResult = await getJobResult(activeJobId);
           if (active) {
             consecutiveFailures = 0;
+            persistRecoverableJob(null);
             setError(null);
             setResult(completedResult);
           }
@@ -149,7 +151,7 @@ export default function VideoLab() {
           && (pollError.status === 0 || pollError.status >= 500);
         if (!transient || consecutiveFailures >= 6) {
           const jobMissing = pollError instanceof ApiError && pollError.status === 404;
-          if (jobMissing) persistActiveJob(null);
+          if (jobMissing) persistRecoverableJob(null);
           setJob(null);
           const recoveryHint = !jobMissing && transient
             ? " The server job may still be running; refresh to resume tracking."
@@ -170,7 +172,7 @@ export default function VideoLab() {
 
   function chooseFile(candidate?: File) {
     if (!candidate || busy) return;
-    persistActiveJob(null);
+    persistRecoverableJob(null);
     setError(null);
     setJob(null);
     setResult(null);
@@ -198,7 +200,7 @@ export default function VideoLab() {
     setResult(null);
     try {
       const submittedJob = await submitVideo(file, lineY, selectedModelId);
-      persistActiveJob(submittedJob);
+      persistRecoverableJob(submittedJob);
       setJob(submittedJob);
     } catch (submitError) {
       setError(getErrorMessage(submitError));
@@ -208,7 +210,7 @@ export default function VideoLab() {
   }
 
   function clearVideo() {
-    persistActiveJob(null);
+    persistRecoverableJob(null);
     setFile(null);
     setJob(null);
     setResult(null);
