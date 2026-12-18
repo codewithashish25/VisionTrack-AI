@@ -25,6 +25,7 @@ data/processed/
 artifacts/checkpoints/
 artifacts/ultralytics/
 artifacts/predictions/
+artifacts/incoming/
 artifacts/exports/
 mlruns/
 # Model weights (Ultralytics downloads pretrained *.pt into the working folder)

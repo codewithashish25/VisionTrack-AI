@@ -423,7 +423,10 @@ writes `result.json` with non-negative integer fields
 `frames_processed` (decoded frames processed), `detections_count`
 (detections across all frames), and `unique_tracks` (distinct non-null track
 IDs), `line_crossings_up`, `line_crossings_down`, and `class_counts` (all
-detections grouped by model class). A crossing is counted
+detections grouped by model class), `processing_seconds` (worker time from
+model load through annotated-video writing), and `processing_fps` (processed
+frames divided by that duration). These runtime fields are optional when
+reading older result files. A crossing is counted
 when a tracked box center moves across the selected horizontal line. The
 annotated MP4 draws that line. Then the job is marked completed. Dev A's
 `GET /api/jobs/{job_id}/result` returns the metrics plus a relative

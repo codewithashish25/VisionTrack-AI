@@ -4,6 +4,7 @@ import logging
 import math
 import os
 import tempfile
+import time
 from collections import deque
 from pathlib import Path
 
@@ -16,6 +17,7 @@ from backend.app.services.video_storage import video_input_path, video_output_pa
 logger = logging.getLogger(__name__)
 MAX_VIDEO_SECONDS = 300
 LINE_CROSSING_HYSTERESIS = 0.01
+COUNT_LINE_COLOR = (0, 235, 255)
 TRACK_COLORS = (
     (131, 221, 201),
     (255, 168, 211),
@@ -80,6 +82,7 @@ def process_video_job(job_id: str) -> JobStatus | None:
     try:
         import cv2
 
+        processing_started = time.perf_counter()
         model, inference_options = _load_video_model(job.model_id)
         output_path.parent.mkdir(parents=True, exist_ok=True)
         capture = cv2.VideoCapture(str(input_path))
@@ -185,7 +188,17 @@ def process_video_job(job_id: str) -> JobStatus | None:
             for stale_track_id in track_history.keys() - active_track_ids:
                 del track_history[stale_track_id]
             line_pixel = int(round(job.line_y * height))
-            cv2.line(annotated, (0, line_pixel), (width - 1, line_pixel), (131, 221, 201), 2)
+            cv2.line(annotated, (0, line_pixel), (width - 1, line_pixel), COUNT_LINE_COLOR, 2)
+            cv2.putText(
+                annotated,
+                f"COUNT LINE {round(job.line_y * 100)}%",
+                (8, max(18, line_pixel - 8)),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.5,
+                COUNT_LINE_COLOR,
+                1,
+                cv2.LINE_AA,
+            )
             writer.write(annotated)
             frames_processed += 1
             if frames_processed % 10 == 0:
@@ -214,6 +227,7 @@ def process_video_job(job_id: str) -> JobStatus | None:
             raise VideoProcessingError("Annotated video output is empty")
         os.replace(staged_output, output_path)
         staged_output = None
+        processing_seconds = time.perf_counter() - processing_started
 
         return complete_video_job(
             job_id,
@@ -224,6 +238,8 @@ def process_video_job(job_id: str) -> JobStatus | None:
                 line_crossings_up=line_crossings_up,
                 line_crossings_down=line_crossings_down,
                 class_counts=class_counts,
+                processing_seconds=round(processing_seconds, 3),
+                processing_fps=round(frames_processed / processing_seconds, 2),
             ),
         )
     except VideoProcessingError as exc:
