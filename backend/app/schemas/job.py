@@ -23,7 +23,7 @@ class JobStatus(BaseModel):
 
 
 class VideoJobMetrics(BaseModel):
-    """Video totals including direction counts at the selected line."""
+    """Video totals, directional counts, and worker throughput."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -33,6 +33,8 @@ class VideoJobMetrics(BaseModel):
     line_crossings_up: int = Field(default=0, ge=0)
     line_crossings_down: int = Field(default=0, ge=0)
     class_counts: dict[str, Annotated[int, Field(ge=0)]] = Field(default_factory=dict)
+    processing_seconds: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    processing_fps: float | None = Field(default=None, ge=0, allow_inf_nan=False)
 
 
 class VideoJobResult(BaseModel):

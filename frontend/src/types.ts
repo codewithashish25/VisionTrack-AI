@@ -35,6 +35,8 @@ export type VideoJobMetrics = {
   line_crossings_up: number;
   line_crossings_down: number;
   class_counts: Record<string, number>;
+  processing_seconds: number | null;
+  processing_fps: number | null;
 };
 
 export type VideoJobResult = {

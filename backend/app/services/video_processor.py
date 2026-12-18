@@ -4,6 +4,7 @@ import logging
 import math
 import os
 import tempfile
+import time
 from collections import deque
 from pathlib import Path
 
@@ -81,6 +82,7 @@ def process_video_job(job_id: str) -> JobStatus | None:
     try:
         import cv2
 
+        processing_started = time.perf_counter()
         model, inference_options = _load_video_model(job.model_id)
         output_path.parent.mkdir(parents=True, exist_ok=True)
         capture = cv2.VideoCapture(str(input_path))
@@ -225,6 +227,7 @@ def process_video_job(job_id: str) -> JobStatus | None:
             raise VideoProcessingError("Annotated video output is empty")
         os.replace(staged_output, output_path)
         staged_output = None
+        processing_seconds = time.perf_counter() - processing_started
 
         return complete_video_job(
             job_id,
@@ -235,6 +238,8 @@ def process_video_job(job_id: str) -> JobStatus | None:
                 line_crossings_up=line_crossings_up,
                 line_crossings_down=line_crossings_down,
                 class_counts=class_counts,
+                processing_seconds=round(processing_seconds, 3),
+                processing_fps=round(frames_processed / processing_seconds, 2),
             ),
         )
     except VideoProcessingError as exc:
