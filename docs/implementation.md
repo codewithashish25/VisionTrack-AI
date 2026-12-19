@@ -426,9 +426,11 @@ IDs), `line_crossings_up`, `line_crossings_down`, and `class_counts` (all
 detections grouped by model class), `processing_seconds` (worker time from
 model load through annotated-video writing), and `processing_fps` (processed
 frames divided by that duration). These runtime fields are optional when
-reading older result files. A crossing is counted
-when a tracked box center moves across the selected horizontal line. The
-annotated MP4 draws that line. Then the job is marked completed. Dev A's
+reading older result files. A crossing is counted when a tracked box center
+changes sides after clearing a deadband of 1% of frame height (at least two
+pixels), reducing repeat counts from small detector jitter. The annotated MP4
+draws and labels the selected line and includes short colored trails for
+active tracks. Then the job is marked completed. Dev A's
 `GET /api/jobs/{job_id}/result` returns the metrics plus a relative
 `video_url`; the URL streams the MP4 from
 `GET /api/jobs/{job_id}/result/video`. The metadata endpoint returns 409
