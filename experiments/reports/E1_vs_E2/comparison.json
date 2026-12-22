@@ -1,0 +1,229 @@
+{
+  "created_at": "2026-12-22T16:27:11+00:00",
+  "test_sets": {
+    "coco": "/content/work/cross/test_coco",
+    "bdd100k": "/content/work/cross/test_bdd100k"
+  },
+  "models": {
+    "E1-coco_baseline-2026-12-10": {
+      "experiment": "E1",
+      "trained_on": "E1_coco_baseline",
+      "conf": 0.342,
+      "input_size": 640,
+      "tests": {
+        "coco": {
+          "map50": 0.5364,
+          "map50_95": 0.3479,
+          "per_class_ap50": {
+            "person": 0.7187,
+            "car": 0.5,
+            "bus": 0.6475,
+            "truck": 0.3726,
+            "motorcycle": 0.5876,
+            "bicycle": 0.3917
+          },
+          "at_model_conf": {
+            "confidence": 0.342,
+            "precision": 0.6814,
+            "recall": 0.4528,
+            "f1": 0.5366,
+            "per_class": {
+              "person": {
+                "precision": 0.7868,
+                "recall": 0.6107,
+                "f1": 0.6876
+              },
+              "car": {
+                "precision": 0.6813,
+                "recall": 0.3986,
+                "f1": 0.503
+              },
+              "bus": {
+                "precision": 0.6753,
+                "recall": 0.6207,
+                "f1": 0.6469
+              },
+              "truck": {
+                "precision": 0.5987,
+                "recall": 0.2993,
+                "f1": 0.3991
+              },
+              "motorcycle": {
+                "precision": 0.66,
+                "recall": 0.4695,
+                "f1": 0.5487
+              },
+              "bicycle": {
+                "precision": 0.6862,
+                "recall": 0.3178,
+                "f1": 0.4344
+              }
+            },
+            "classes_absent_from_split": []
+          }
+        },
+        "bdd100k": {
+          "map50": 0.248,
+          "map50_95": 0.1416,
+          "per_class_ap50": {
+            "person": 0.3786,
+            "car": 0.477,
+            "bus": 0.2458,
+            "truck": 0.1727,
+            "motorcycle": 0.0763,
+            "bicycle": 0.1378
+          },
+          "at_model_conf": {
+            "confidence": 0.342,
+            "precision": 0.581,
+            "recall": 0.2107,
+            "f1": 0.2814,
+            "per_class": {
+              "person": {
+                "precision": 0.7304,
+                "recall": 0.2852,
+                "f1": 0.4103
+              },
+              "car": {
+                "precision": 0.7947,
+                "recall": 0.3556,
+                "f1": 0.4913
+              },
+              "bus": {
+                "precision": 0.3908,
+                "recall": 0.2903,
+                "f1": 0.3332
+              },
+              "truck": {
+                "precision": 0.3103,
+                "recall": 0.2311,
+                "f1": 0.2649
+              },
+              "motorcycle": {
+                "precision": 0.5566,
+                "recall": 0.0408,
+                "f1": 0.0761
+              },
+              "bicycle": {
+                "precision": 0.7029,
+                "recall": 0.0612,
+                "f1": 0.1126
+              }
+            },
+            "classes_absent_from_split": []
+          }
+        }
+      }
+    },
+    "E2-bdd100k_roads-2026-12-22": {
+      "experiment": "E2",
+      "trained_on": "E2_bdd100k_roads",
+      "conf": 0.205,
+      "input_size": 640,
+      "tests": {
+        "coco": {
+          "map50": 0.2531,
+          "map50_95": 0.155,
+          "per_class_ap50": {
+            "person": 0.2657,
+            "car": 0.4032,
+            "bus": 0.4473,
+            "truck": 0.1894,
+            "motorcycle": 0.1074,
+            "bicycle": 0.1054
+          },
+          "at_model_conf": {
+            "confidence": 0.205,
+            "precision": 0.3088,
+            "recall": 0.3093,
+            "f1": 0.2909,
+            "per_class": {
+              "person": {
+                "precision": 0.4719,
+                "recall": 0.2662,
+                "f1": 0.3404
+              },
+              "car": {
+                "precision": 0.2824,
+                "recall": 0.5253,
+                "f1": 0.3673
+              },
+              "bus": {
+                "precision": 0.5232,
+                "recall": 0.4253,
+                "f1": 0.4692
+              },
+              "truck": {
+                "precision": 0.2469,
+                "recall": 0.2774,
+                "f1": 0.2613
+              },
+              "motorcycle": {
+                "precision": 0.2237,
+                "recall": 0.128,
+                "f1": 0.1629
+              },
+              "bicycle": {
+                "precision": 0.1046,
+                "recall": 0.2336,
+                "f1": 0.1445
+              }
+            },
+            "classes_absent_from_split": []
+          }
+        },
+        "bdd100k": {
+          "map50": 0.4517,
+          "map50_95": 0.2709,
+          "per_class_ap50": {
+            "person": 0.4835,
+            "car": 0.7208,
+            "bus": 0.4635,
+            "truck": 0.4847,
+            "motorcycle": 0.2575,
+            "bicycle": 0.3001
+          },
+          "at_model_conf": {
+            "confidence": 0.205,
+            "precision": 0.537,
+            "recall": 0.4438,
+            "f1": 0.4777,
+            "per_class": {
+              "person": {
+                "precision": 0.5626,
+                "recall": 0.4715,
+                "f1": 0.513
+              },
+              "car": {
+                "precision": 0.6327,
+                "recall": 0.7115,
+                "f1": 0.6698
+              },
+              "bus": {
+                "precision": 0.5529,
+                "recall": 0.4516,
+                "f1": 0.4972
+              },
+              "truck": {
+                "precision": 0.5046,
+                "recall": 0.4876,
+                "f1": 0.496
+              },
+              "motorcycle": {
+                "precision": 0.5137,
+                "recall": 0.2449,
+                "f1": 0.3317
+              },
+              "bicycle": {
+                "precision": 0.4557,
+                "recall": 0.2959,
+                "f1": 0.3588
+              }
+            },
+            "classes_absent_from_split": []
+          }
+        }
+      }
+    }
+  }
+}

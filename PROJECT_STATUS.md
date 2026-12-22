@@ -1,8 +1,8 @@
 # VisionTrack AI — Project Status
 
-Last updated: 2026-12-14
+Last updated: 2026-12-22
 Current week: Not assessed
-Overall status: Amber — E1 is trained and evaluated; Dev A's integrated image/video application, experiment view, local model selection, and video progress reporting are pushed. The generated-clip workflow completed locally, but track crossings have not been validated on real moving-object footage. BDD100K/E2 and a project demo remain outstanding.
+Overall status: Amber — E1 and E2 are trained and evaluated; Dev A's integrated image/video application, experiment view, local model selection, and video progress reporting are pushed. The generated-clip workflow completed locally, but track crossings have not been validated on real moving-object footage. A project demo remains outstanding.
 
 ## Completed
 
@@ -20,13 +20,13 @@ Overall status: Amber — E1 is trained and evaluated; Dev A's integrated image/
 - [x] Dev A: Python backend compilation and frontend production builds pass for the latest code.
 - [x] Dev B: COCO class mapping verified from `instances_val2017.json` (DEC-001); dataset pipeline and training runner added (PR #4).
 - [x] Dev B: Colab GPU smoke test recorded; E1 COCO baseline trained and evaluated for 50 epochs. Report and model card are in `docs/experiment_reports/E1_coco_baseline.md` and `experiments/reports/E1_coco_baseline/` (PR #10 merged).
+- [x] Dev B: BDD100K downloaded from the official server (no registration needed), all 80,000 train/val labels audited, mapping verified visually (DEC-009); drive-grouped val hold-out (DEC-010); E2 config, Colab notebook and E1-vs-E2 cross-evaluation ready and tested on real BDD100K data on CPU.
+- [x] Dev B: E2 BDD100K run trained on a Colab T4 and evaluated (2026-12-22): BDD100K test mAP@0.5 0.452 vs E1's 0.248; E1 vs E2 compared on both test sets. Report in `docs/experiment_reports/E2_bdd100k_roads.md`; files in `experiments/reports/E2_bdd100k_roads/` and `experiments/reports/E1_vs_E2/`. E2 is listed by `/api/experiments` without code changes.
 
 ## In progress
 
 - [ ] Dev A: validate line-crossing counts and end-to-end UI behavior on a representative real video with detected moving objects.
 - [ ] Dev A: have another team member follow the setup instructions from a clean environment and record any issues.
-- [x] Dev B: BDD100K downloaded from the official server (no registration needed), all 80,000 train/val labels audited, mapping verified visually (DEC-009); drive-grouped val hold-out (DEC-010); E2 config, Colab notebook and E1-vs-E2 cross-evaluation ready and tested on real BDD100K data on CPU.
-- [ ] Dev B: run `notebooks/04_e2_bdd100k.ipynb` on a Colab GPU, then commit the E2 run record, report and E1-vs-E2 comparison.
 - [ ] Team: record a project demo with image inference and real video tracking. No demo artifact is recorded yet.
 - [ ] Dev C: confirm any remaining independent work; no separate Dev C branch/PR is recorded here. Dev A's current branch contains the integrated video worker and UI.
 
@@ -37,12 +37,13 @@ Overall status: Amber — E1 is trained and evaluated; Dev A's integrated image/
 ## Current branches / PRs
 
 - Dev A: `codex/project-status-pr7-merged` is pushed through `416868d` (`feat: report video processing progress`). Recent commits include local model selection (`fca6faf`) and experiment report discovery (`200fd54`); a current PR state is not recorded here.
-- Dev B: dataset and training scaffolding (PR #4), threshold/model-card handoff (PR #8), and E1 results (PR #10) are merged into the branch history.
+- Dev B: dataset and training scaffolding (PR #4), threshold/model-card handoff (PR #8), E1 results (PR #10) and BDD100K/E2 setup (PR #21) are merged. E2 results are on `feature/dev-b-e2-results`.
 - Dev C: no separate branch or PR recorded.
 
 ## Latest working artefacts
 
 - E1 dataset records and split details: `experiments/reports/E1_coco_baseline/run_record.json`.
+- E2 report: [E2 BDD100K road scenes](docs/experiment_reports/E2_bdd100k_roads.md). E2 `best.pt` is on Dev B's Drive (`MyDrive/VisionTrack-AI/runs/E2_bdd100k_roads/train/weights/best.pt`, sha256 `2853397ef4eb17a727e4ed5b2207640f6a30ca5f9ca74739037a390a57c91d99`).
 - E1 report: [E1 COCO baseline](docs/experiment_reports/E1_coco_baseline.md).
 - E1 checkpoint: `best.pt` remains outside Git under ignored `artifacts/checkpoints/E1_coco_baseline/`; its SHA-256 was verified against the run record and model card, which is stored beside the checkpoint.
 - Demo: not available.
@@ -50,4 +51,4 @@ Overall status: Amber — E1 is trained and evaluated; Dev A's integrated image/
 ## Next milestone
 
 - Target date: Not set.
-- Acceptance criteria: validate image and video workflows through the UI with a real clip; confirm track IDs and line counts; complete E2 or document its blocker; record a demo; have another team member reproduce setup. See [the four-week plan](docs/implementation.md).
+- Acceptance criteria: validate image and video workflows through the UI with a real clip; confirm track IDs and line counts; record a demo; have another team member reproduce setup. See [the four-week plan](docs/implementation.md).
