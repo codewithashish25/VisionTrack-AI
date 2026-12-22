@@ -1,27 +1,29 @@
-# E2 — road-scene model on BDD100K detection labels (docs/architecture.md §6.2).
-# Before running: download the 100K images and det_20 labels after registering on
-# the official BDD100K site, run `python -m src.datasets.cli audit --dataset bdd100k`
-# on the label file, and set the bdd100k mapping status to `verified`.
-# Paths below follow the official archive layout as documented; adjust if the
-# downloaded files differ.
+# E2 — road-scene model on BDD100K (docs/architecture.md §6.2).
+# Data: the official download server's bdd100k_images_100k.zip and
+# bdd100k_labels.zip (2018 per-image labels), audited 2026-12-14
+# (docs/dataset_notes/bdd100k.md). notebooks/04_e2_bdd100k.ipynb downloads
+# both and unzips them under ${DATA_ROOT}/bdd100k/{images,labels}/.
+# Same model, image size, schedule and seed as E1, so the two runs differ
+# only in their training data.
 experiment_id: E2
 name: bdd100k_roads
-description: "YOLO11n fine-tuned on a BDD100K train subset, 6 unified classes (rider excluded)."
+description: "YOLO11n fine-tuned on an 8,000-image BDD100K train subset, 6 unified classes (rider excluded)."
 taxonomy: configs/class_map.yaml
 
 data:
   seed: 42
   train:
     dataset: bdd100k
-    annotations: ${DATA_ROOT}/bdd100k/labels/det_20/det_train.json
+    annotations: ${DATA_ROOT}/bdd100k/labels/100k/train   # folder of per-image JSON
     images: ${DATA_ROOT}/bdd100k/images/100k/train
     split: train
     max_images: 8000
     background_fraction: 0.0
   val_holdout_fraction: 0.1
+  val_group_by: bdd100k_drive  # 60% of train images share a drive with another; keep drives on one side
   test:
     dataset: bdd100k
-    annotations: ${DATA_ROOT}/bdd100k/labels/det_20/det_val.json
+    annotations: ${DATA_ROOT}/bdd100k/labels/100k/val
     images: ${DATA_ROOT}/bdd100k/images/100k/val
     split: val
     max_images: 1000
@@ -30,6 +32,7 @@ data:
 known_limitations:
   - "BDD100K riders are unlabelled (DEC-003); riders on bikes/motorcycles may be missed as person."
   - "Dashcam viewpoint; overhead CCTV and drone views are unmeasured."
+  - "Trained at imgsz 640 on 1280x720 frames (kept equal to E1); many BDD100K cars are only a few pixels tall at that scale."
 
 model: yolo11n.pt
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-14
+
+- Dev B: BDD100K adapter reads the 2018 per-image label folders served by the official download page; mapping verified on all train/val labels, with 2018 and 2020 class names (DEC-009). Label audits added.
+- Dev B: drive-grouped val hold-out for BDD100K (DEC-010); manifests can hash a folder of label files.
+- Dev B: E2 config points at the real file layout; `notebooks/04_e2_bdd100k.ipynb` downloads BDD100K, runs E2 and the E1-vs-E2 comparison (`src/evaluation/cross_eval.py`).
+
 ## 2026-12-08
 
 - Dev B: confidence threshold now chosen on val; test precision/recall/F1 reported at that threshold (DEC-007).

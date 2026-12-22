@@ -157,7 +157,8 @@ def run(config_path: Path, data_root: str, runs_dir: Path, work_dir: Path,
     test = _prepare(cfg["data"]["test"], taxonomy, data_dir / "test", seed)
     tr, va = data_dir / "train", data_dir / "val"
     if not (va / "manifest.json").is_file():
-        split_prepared(train_all, tr, va, float(cfg["data"]["val_holdout_fraction"]), seed)
+        split_prepared(train_all, tr, va, float(cfg["data"]["val_holdout_fraction"]), seed,
+                       cfg["data"].get("val_group_by", "image"))
 
     # 3. YOLO export on fast local disk
     yolo_dir = work_dir / exp
