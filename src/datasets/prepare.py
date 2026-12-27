@@ -39,10 +39,17 @@ class PrepareOptions:
 
 
 def sha256_file(path: str | Path) -> str:
+    """sha256 of a file, or of a folder of label files (each file's relative
+    path and bytes, in sorted order, so the same folder always hashes the same)."""
+    path = Path(path)
     h = hashlib.sha256()
-    with Path(path).open("rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
+    files = sorted(p for p in path.rglob("*") if p.is_file()) if path.is_dir() else [path]
+    for p in files:
+        if path.is_dir():
+            h.update(p.relative_to(path).as_posix().encode() + b"\0")
+        with p.open("rb") as f:
+            for chunk in iter(lambda: f.read(1 << 20), b""):
+                h.update(chunk)
     return h.hexdigest()
 
 

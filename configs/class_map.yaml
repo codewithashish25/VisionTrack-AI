@@ -35,16 +35,21 @@ datasets:
     notes: "The other 74 COCO categories are excluded."
 
   bdd100k:
-    release: "BDD100K 100K images, 2020 detection labels (det_20, Scalabel format)"
-    status: proposed
-    verified_from: "Category list from https://doc.bdd100k.com/format.html; not yet checked against a downloaded label file"
+    release: "BDD100K 100K images with the 2018 per-image detection labels (bdd100k_labels.zip); 2020 det_20 names also accepted"
+    status: verified
+    verified_from: "100k/train (70,000 files) and 100k/val (10,000 files) of bdd100k_labels.zip from the official download server, audited 2026-12-14 (docs/dataset_notes/bdd100k_audit_*.md)"
+    # The 2018 release names three classes differently from the 2020 det_20
+    # docs. Both spellings are listed so either release maps the same way.
     mappings:
-      pedestrian: person      # see DECISIONS.md DEC-002
+      person: person          # 2018 name for a person on foot (2020: pedestrian); DEC-002
+      pedestrian: person      # 2020 det_20 name
       car: car
       bus: bus
       truck: truck
-      motorcycle: motorcycle
-      bicycle: bicycle
+      motor: motorcycle       # 2018 name
+      motorcycle: motorcycle  # 2020 det_20 name
+      bike: bicycle           # 2018 name
+      bicycle: bicycle        # 2020 det_20 name
     # rider is deliberately unmapped (architecture §5.4); see DEC-003.
     # train, traffic light and traffic sign have no unified class.
     notes: "Excluded: rider, train, traffic light, traffic sign."

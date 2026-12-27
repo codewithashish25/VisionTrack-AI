@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-22
+
+- Dev B: E2 (YOLO11n on BDD100K) trained and evaluated on a Colab T4: BDD100K test mAP@0.5 0.452, against E1's 0.248 on the same images. Report in `docs/experiment_reports/E2_bdd100k_roads.md`; run record, model card and data reports in `experiments/reports/E2_bdd100k_roads/`.
+- Dev B: E1 vs E2 cross-domain comparison committed (`experiments/reports/E1_vs_E2/`).
+- Dev B: fixed the BDD100K unzip cell in `notebooks/04_e2_bdd100k.ipynb` (it failed when `/content/datasets/bdd100k` didn't exist yet).
+
+## 2026-12-14
+
+- Dev B: BDD100K adapter reads the 2018 per-image label folders served by the official download page; mapping verified on all train/val labels, with 2018 and 2020 class names (DEC-009). Label audits added.
+- Dev B: drive-grouped val hold-out for BDD100K (DEC-010); manifests can hash a folder of label files.
+- Dev B: E2 config points at the real file layout; `notebooks/04_e2_bdd100k.ipynb` downloads BDD100K, runs E2 and the E1-vs-E2 comparison (`src/evaluation/cross_eval.py`).
+
 ## 2026-12-08
 
 - Dev B: confidence threshold now chosen on val; test precision/recall/F1 reported at that threshold (DEC-007).

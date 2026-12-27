@@ -3,47 +3,65 @@
 | Item | Value |
 |---|---|
 | Role | E2 road-scene model; part of E4 mixed training |
-| Release | BDD100K 100K images + 2020 detection labels (`det_20`, Scalabel JSON) |
-| Access | Requires free registration on the official BDD100K download site (links from https://doc.bdd100k.com). Cannot be scripted. |
-| Mapping status | **Proposed** — category names from the official docs, not yet checked against a downloaded label file |
-| Download status | **Not downloaded** (as of 2026-12-07) |
+| Release used | 100K images + the 2018 per-image labels (`bdd100k_labels.zip`) |
+| Source | Official download page `http://bdd-data.berkeley.edu/download.html`, which links files on a UC Berkeley server (`http://128.32.162.150/bdd100k/`). No registration needed as of 2026-12-14. |
+| Files | `bdd100k_images_100k.zip` (5,669,071,832 bytes), `bdd100k_labels.zip` (189,638,612 bytes), both last modified 2025-02-06 |
+| Mapping status | **Verified** on all 70,000 train and 10,000 val label files (2026-12-14) |
+| Audits | [`bdd100k_audit_train.md`](bdd100k_audit_train.md), [`bdd100k_audit_val.md`](bdd100k_audit_val.md) |
 
-## Licence / terms
+## Licence
 
-- Data is released under the **BDD100K License** (University of California): use, copy and modify for educational, research and not-for-profit purposes. Wording seen via mirrors that quote it; the official page `https://doc.bdd100k.com/license.html` could not be fetched on 2026-12-07. **Re-read it when downloading** and update this note.
-- The toolkit repository (`github.com/bdd100k/bdd100k`) is BSD-3-Clause; that covers code, not the data.
-- Do not commit BDD100K images or labels to Git.
+Read from the official download page on 2026-12-14: Copyright 2018 The Regents of the University of California. Permission is granted to use, copy, modify and distribute for **educational, research and not-for-profit purposes** without fee; commercial use needs a licence from UC Berkeley. The copyright notice must be kept with copies.
 
-## Detection categories (official docs)
+Consequences: fine for this academic project. Never commit BDD100K images or labels to Git; keep them on Drive. Credit BDD100K (Yu et al., CVPR 2020) in the report.
 
-`pedestrian, rider, car, truck, bus, train, motorcycle, bicycle, traffic light, traffic sign`
+## Which label file, and why not det_20
 
-| Source label | Unified class | Notes |
-|---|---|---|
-| pedestrian | person | DEC-002 |
-| car | car | |
-| bus | bus | |
-| truck | truck | |
-| motorcycle | motorcycle | |
-| bicycle | bicycle | |
-| rider | — excluded | person on a bike/motorcycle; architecture §5.4 forbids auto-mapping. DEC-003 |
-| train, traffic light, traffic sign | — excluded | no unified class |
+The page's "Detection 2020 Labels" link (`bdd100k_det_20_labels.zip`) currently serves about 2,000 video-frame JPEGs and **no JSON labels**, so it can't be used. The "Labels" link (`bdd100k_labels.zip`) is the original 2018 release: one JSON file per image under `100k/{train,val,test}/`. Its detection boxes are what the 2020 labels were derived from, with three classes named differently.
 
-## Format and conversion
+## Format (verified)
 
-- File: a JSON list of frames `{name, attributes, labels[]}`; each label has `category` and `box2d {x1, y1, x2, y2}` in pixels.
-- Scalabel `box2d` includes the pixel at (x2, y2), so the adapter converts to the canonical exclusive box `[x1, y1, x2 + 1, y2 + 1]`. Effect ≤ 1 px.
-- Image size is read from each image file (the label file may not include it). The docs state 1280×720; the pipeline checks every file instead of assuming it.
-- Labels with no `box2d` (polygons from other tasks) are skipped and counted.
+```json
+{ "name": "c3fd58b6-04bcbef3",                      // image is <name>.jpg
+  "attributes": {"weather": "overcast", "scene": "city street", "timeofday": "daytime"},
+  "frames": [ { "timestamp": 10000, "objects": [
+      { "category": "car", "id": 0,
+        "attributes": {"occluded": false, "truncated": false, "trafficLightColor": "none"},
+        "box2d": {"x1": 0.0, "y1": 104.8, "x2": 59.9, "y2": 152.2} },
+      { "category": "lane/single white", "poly2d": [...] } ] } ] }
+```
 
-## Before E2 can run
+- One frame per file; boxes are sub-pixel floats on 1280×720 images.
+- Objects without `box2d` (lanes, drivable area) are skipped and counted: 654,799 in train, 93,711 in val.
+- No `crowd` flag in this release.
+- The adapter reads either this folder layout or a single 2020-style JSON list (`src/datasets/adapters/bdd100k.py`).
 
-1. Register and download the 100K images (train, val) and the det_20 labels.
-2. `python -m src.datasets.cli audit --dataset bdd100k --annotations <det_train.json>` and check that every mapped label appears and nothing unexpected does.
-3. If it matches, set `status: verified` and `verified_from` in `configs/class_map.yaml`, and commit the audit output here.
-4. Fix the paths in `experiments/configs/E2_bdd100k_roads.yaml` to match the downloaded files.
+## Class mapping (verified)
 
-## Open questions
+| Source label | Unified class | Train boxes | Val boxes | Notes |
+|---|---|---:|---:|---|
+| car | car | 714,121 | 102,540 | in 99% of images |
+| person | person | 91,435 | 13,265 | a person on foot; the 2020 release calls it `pedestrian` (DEC-002) |
+| truck | truck | 30,012 | 4,247 | |
+| bus | bus | 11,688 | 1,597 | |
+| bike | bicycle | 7,227 | 1,007 | 2020 name `bicycle` |
+| motor | motorcycle | 3,002 | 452 | 2020 name `motorcycle` |
+| rider | — excluded | 4,522 | 649 | DEC-003 |
+| traffic sign, traffic light, train | — excluded | | | no unified class |
 
-- DEC-003: excluding `rider` leaves riders unlabelled in BDD images, while COCO labels riders as `person`. That conflict matters for E4 (mixed training). Decide before E4.
-- Each 100K image is documented as one key frame per video, so a random image-level train/val split should not leak frames from the same clip. Verify with the `videoName`/name fields after download.
+`configs/class_map.yaml` lists both the 2018 and 2020 spellings, so either release maps the same way. **The audit mattered:** the earlier proposed mapping used the 2020 names only, which would have silently dropped every person, bicycle and motorcycle from this release.
+
+## Visual check
+
+150 random val images were pulled from the image archive and converted (`prepare` with image checks): all present and readable, 1,916 target boxes kept, 32 clipped to the frame, none invalid. Boxes drawn on random samples sit on the right objects, including at night; a `bike` → bicycle box and a `person` box on a night street were checked at full size.
+
+## Splits and leakage
+
+- Image names are `<drive>-<clip>`. The **official** train and val splits are almost drive-disjoint (1 drive, 5 val images shared), so the official val split is safe as the test set.
+- Inside train, 41,845 of 70,000 images share a drive with at least one other image. A random hold-out would put near-identical frames in both train and val, so E2 holds out whole drives (`val_group_by: bdd100k_drive`; see `split_policy.md`).
+
+## Things to keep in mind when reading E2 results
+
+- Riders are unlabelled (DEC-003). A model that detects a rider as `person` gets a false positive on BDD100K; this especially affects E1 evaluated on BDD100K.
+- Class imbalance: cars dominate; motorcycle and bicycle have a few hundred test boxes at most, so their per-class numbers are noisy.
+- Many cars are tiny (distant traffic). E2 trains at imgsz 640 like E1, which downsizes 1280×720 frames by half.

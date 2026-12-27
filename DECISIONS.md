@@ -106,3 +106,25 @@ Reason: E1 is the baseline the later experiments are compared against, so it sho
 Impact: E1 results ([E1_coco_baseline.md](docs/experiment_reports/E1_coco_baseline.md)) are for YOLO11n. Memory is not a constraint for larger models.
 Follow-up tasks: if vehicle recall on E2 stays low, run YOLO11s as a separate experiment.
 
+
+## DEC-009: BDD100K source, label release and verified mapping
+
+Date: 2026-12-14
+Status: Accepted
+Owner: Dev B (delegated authority)
+Context: E2 needs BDD100K. The official download page now links files directly (no registration), but its "Detection 2020 Labels" file holds video frames and no labels.
+Decision: Use `bdd100k_images_100k.zip` and the 2018 per-image `bdd100k_labels.zip` from the official server. Map person->person, car, bus, truck, bike->bicycle, motor->motorcycle, keeping the 2020 spellings as aliases. Rider, train, traffic light and traffic sign stay excluded.
+Reason: The mapping was audited on all 80,000 train and val label files and checked visually; the 2020-only names would have dropped every person, bicycle and motorcycle.
+Impact: `configs/class_map.yaml` bdd100k status is `verified`; DEC-002 now applies to `person` (2018) as well as `pedestrian` (2020). Evidence: `docs/dataset_notes/bdd100k.md` and the two audit files.
+Follow-up tasks: Run E2 (`notebooks/04_e2_bdd100k.ipynb`).
+
+## DEC-010: Hold out whole drives for the BDD100K val split
+
+Date: 2026-12-14
+Status: Accepted
+Owner: Dev B (delegated authority)
+Context: 41,845 of 70,000 BDD100K train images share a drive with another image. Val picks the best checkpoint and the confidence threshold (DEC-007), so near-duplicates across train and val would inflate both.
+Decision: `split_records(..., group_by="bdd100k_drive")` keeps each drive entirely in train or in val; E2 sets `val_group_by: bdd100k_drive`. The default stays one image per group.
+Reason: The same rule as splitting video datasets by sequence (split_policy.md).
+Impact: E1's split is unchanged (tested: identical to the previous algorithm). E2's val set is drive-disjoint from its train set.
+Follow-up tasks: None.
