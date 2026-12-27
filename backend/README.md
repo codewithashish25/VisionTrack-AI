@@ -16,6 +16,14 @@ The worker supports videos up to five minutes and writes a non-empty `annotated.
 
 `backend/app/schemas/detection.py` defines the documented internal `Detection` and `FrameDetections` shapes. Install the direct backend pins from the repository root with `python -m pip install -r requirements-backend.txt`, then start with `uvicorn backend.app.main:app --reload`. Set `VISIONTRACK_MODEL_PATH` to Dev B's shared `best.pt` path before requesting inference. PyTorch is intentionally not pinned in the backend file because the Colab CUDA build must be preserved; see `requirements-training.txt` for local CPU installation guidance.
 
+Before adding a trained checkpoint to local inference, place its `model_card.json` beside the `.pt` file and verify the handoff from the repository root:
+
+```powershell
+python -m backend.app.verify_model_handoff "C:\path\to\best.pt"
+```
+
+The command checks the checkpoint SHA-256, taxonomy version and class IDs, then loads the checkpoint with Ultralytics and confirms its class names. Use `--metadata-only` when only the file and card are available and model loading is not possible yet. Keep weights in approved external storage or under the ignored `artifacts/checkpoints/` path; do not commit them.
+
 For a frontend hosted on a different origin, set `VISIONTRACK_CORS_ORIGINS` to a comma-separated list of exact frontend origins, including scheme and port when needed (for example, `https://visiontrack.example.com`). The API allows GET and POST requests from those origins and exposes video range headers for playback. Same-origin deployments and the local Vite proxy need no CORS setting. Wildcard origins are rejected; configure only the frontend origins you control.
 
 Python 3.11 is the architecture target. The pinned API dependencies have been verified with the Python 3.11.9 runtime in this workspace. Full model inference still requires the Ultralytics/PyTorch runtime and a shared checkpoint.
