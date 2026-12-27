@@ -295,7 +295,10 @@ export default function VideoLab() {
 
           <div className={`canvas video-canvas${previewUrl ? " canvas-filled" : ""}`}>
             {result ? (
-              <video className="tracked-video" src={getVideoUrl(result.video_url)} controls aria-label="Annotated video with tracked objects" />
+              <>
+                <video className="tracked-video" src={getVideoUrl(result.video_url)} controls aria-label="Annotated video with tracked objects" />
+                <a className="download-video-link" href={getVideoUrl(result.video_url)} download={`visiontrack-${result.job_id}.mp4`}>Download annotated MP4 ↓</a>
+              </>
             ) : previewUrl ? (
               <video className="tracked-video" src={previewUrl} controls aria-label="Selected source video preview" />
             ) : (
